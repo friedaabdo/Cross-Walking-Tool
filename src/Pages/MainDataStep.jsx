@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import InputLine from "../Components/InputLine.jsx";
 import {
   agentResultToForm,
-  extractPdfText,
+  extractSyllabusText,
   handleFileUpload,
   matchByName,
   MAX_SYLLABUS_FILE_SIZE_BYTES,
@@ -221,48 +221,44 @@ function MainDataStep({
       handleFieldChange("syllabusFile", dataUrl);
       handleFieldChange("syllabusFileName", file.name);
 
-      const isPdf =
-        file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      // PDF and .docx are read; any other file stays attached and the message below says it couldn't be read.
+      setIsParsing(true);
 
-      if (isPdf) {
-        setIsParsing(true);
+      try {
+        const extractedText = await extractSyllabusText(file);
 
-        try {
-          const extractedText = await extractPdfText(file);
+        const agentResult = await parseSyllabusWithAgent(extractedText);
 
-          const agentResult = await parseSyllabusWithAgent(extractedText);
-
-          const { fields, campusName, departmentName, outcomesDraft } = agentResultToForm(agentResult);
-          Object.entries(fields).forEach(([name, value]) => {
-            if (value) {
-              handleFieldChange(name, value);
-            }
-          });
-          setOutcomesDraft?.(outcomesDraft);
-
-          const campus = matchByName(campusList, (item) => item.school_name, campusName);
-          if (campus) {
-            applyCampus(campus.school_id);
-            const department = matchByName(
-              await fetchDepartments(campus.school_id),
-              (item) => item.department_name,
-              departmentName,
-            );
-            if (department) {
-              handleFieldChange("department", {
-                id: department.department_id,
-                name: department.department_name,
-              });
-            }
+        const { fields, campusName, departmentName, outcomesDraft } = agentResultToForm(agentResult);
+        Object.entries(fields).forEach(([name, value]) => {
+          if (value) {
+            handleFieldChange(name, value);
           }
-        } catch (error) {
-          console.error("Failed to read syllabus with the agent:", error);
-          setImportError(
-            `Couldn't read the syllabus automatically (${error.message}). You can enter the details by hand.`,
+        });
+        setOutcomesDraft?.(outcomesDraft);
+
+        const campus = matchByName(campusList, (item) => item.school_name, campusName);
+        if (campus) {
+          applyCampus(campus.school_id);
+          const department = matchByName(
+            await fetchDepartments(campus.school_id),
+            (item) => item.department_name,
+            departmentName,
           );
-        } finally {
-          setIsParsing(false);
+          if (department) {
+            handleFieldChange("department", {
+              id: department.department_id,
+              name: department.department_name,
+            });
+          }
         }
+      } catch (error) {
+        console.error("Failed to read syllabus with the agent:", error);
+        setImportError(
+          `Couldn't read the syllabus automatically (${error.message}). You can enter the details by hand.`,
+        );
+      } finally {
+        setIsParsing(false);
       }
     } catch (error) {
       console.error("Failed to process uploaded syllabus:", error);
@@ -305,7 +301,7 @@ function MainDataStep({
       case "file":
         return (
           <>
-          <h4>Upload the CUNY course syllabus first to extract data</h4>
+          <h4>Upload the CUNY course syllabus (PDF or Word .docx) first to extract data</h4>
           <h5 style={{ color: "red" }}>Double check the extracted data, and make any necessary corrections.</h5>
             <InputLine
               type="file"

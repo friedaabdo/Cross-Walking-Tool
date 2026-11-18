@@ -60,6 +60,47 @@ export const extractPdfText = async (file) => {
   }
 };
 
+const DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+// "pdf" and "docx" can be read; "doc" is the old Word 97-2003 format, which can't be read in the browser.
+export const getSyllabusFileKind = (file) => {
+  const name = file?.name?.toLowerCase() ?? "";
+
+  if (file?.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  if (file?.type === DOCX_MIME_TYPE || name.endsWith(".docx")) return "docx";
+  if (file?.type === "application/msword" || name.endsWith(".doc")) return "doc";
+  return "other";
+};
+
+// mammoth is loaded only when a Word file is uploaded, so it doesn't slow down every page load.
+const extractDocxText = async (file) => {
+  const mammothModule = await import("mammoth");
+  const mammoth = mammothModule.default ?? mammothModule;
+  const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+  return result.value.trim();
+};
+
+// Returns the syllabus text from a PDF or .docx file. Throws an error whose message is shown on the page.
+export const extractSyllabusText = async (file) => {
+  const kind = getSyllabusFileKind(file);
+
+  if (kind === "doc") {
+    throw new Error("old .doc Word files can't be read. Save it as .docx or PDF and upload it again");
+  }
+
+  if (kind !== "pdf" && kind !== "docx") {
+    throw new Error("only PDF and Word (.docx) syllabi can be read");
+  }
+
+  const text = kind === "pdf" ? await extractPdfText(file) : await extractDocxText(file);
+
+  if (!text) {
+    throw new Error("no text was found in this file. If it's a scanned document, it has no readable text");
+  }
+
+  return text;
+};
+
 // Sends the extracted syllabus text to the Foundry agent (through our server) and returns the agent's JSON object.
 export const parseSyllabusWithAgent = async (text) => {
   const response = await fetch("/api/syllabus/parse", {

@@ -26,6 +26,7 @@
     "express": "^5.2.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "mammoth": "^1.13.0",
     "mysql2": "^3.22.3",
     "pdf-parse": "^2.4.5",
     "quill": "^2.0.3",
