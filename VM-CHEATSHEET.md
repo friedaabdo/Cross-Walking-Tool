@@ -84,6 +84,12 @@ Is the new route live? (`400` = yes, `404` = the running API is old code, restar
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Content-Type: application/json" -d '{}' http://localhost:5000/api/syllabus/parse
 ```
+Which routes does the running API have? (a route you just pushed is missing = the API is running old code, restart it)
+```bash
+curl -s http://localhost:5000/api/_routes
+```
+This only works on the VM itself (it uses `localhost`). Through Netlify, or from any other machine, it returns `404` on purpose.
+
 Is the API healthy and talking to the database?
 ```bash
 curl -s http://localhost:5000/api/health

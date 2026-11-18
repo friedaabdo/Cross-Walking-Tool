@@ -29,44 +29,46 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
-app.use("/api/learning-experiences", learningExperiencesRouter);
-app.use("/api/cuny-courses", cunyCoursesRouter);
-app.use("/api/outcomes", outcomesRouter);
-app.use("/api/matches", matchesRouter);
-app.use("/api/match-details", matchDetailsRouter);
-app.use("/api/campuses", campusesRouter);
-app.use("/api/departments", departmentsRouter);
-app.use("/api/tags", tagsRouter);
-app.use("/api/syllabus", syllabusAgentRouter);
+// Kept as a list so /api/_routes can show each route's full path (Express 5 doesn't keep the mount path on the router).
+const apiRouters = [
+  ["/api/learning-experiences", learningExperiencesRouter],
+  ["/api/cuny-courses", cunyCoursesRouter],
+  ["/api/outcomes", outcomesRouter],
+  ["/api/matches", matchesRouter],
+  ["/api/match-details", matchDetailsRouter],
+  ["/api/campuses", campusesRouter],
+  ["/api/departments", departmentsRouter],
+  ["/api/tags", tagsRouter],
+  ["/api/syllabus", syllabusAgentRouter],
+];
 
+apiRouters.forEach(([mountPath, router]) => app.use(mountPath, router));
 
+// Debug: GET /api/_routes lists every API route. It only answers requests made on the same machine
+// (your laptop, or curl on the VM); requests through Netlify come from elsewhere and get a 404.
 
+const LOCAL_ADDRESSES = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
-// Temporary debug endpoint to list mounted routes (safe to remove later) ------
+const describeRoute = (route, mountPath = "") => ({
+  methods: Object.keys(route.methods).map((method) => method.toUpperCase()).join(","),
+  path: mountPath + (mountPath && route.path === "/" ? "" : route.path),
+});
 
-const listRoutes = () => {
-  const routes = [];
-  app._router.stack.forEach((middleware) => {
-    if (middleware.route) {
-      const methods = Object.keys(middleware.route.methods).join(",");
-      routes.push({ path: middleware.route.path, methods });
-    } else if (middleware.name === "router" && middleware.handle && middleware.handle.stack) {
-      middleware.handle.stack.forEach((handler) => {
-        if (handler.route) {
-          const methods = Object.keys(handler.route.methods).join(",");
-          routes.push({ path: handler.route.path, methods });
-        }
-      });
-    }
-  });
-  return routes;
-};
+const listRoutes = () => [
+  ...app.router.stack.filter((layer) => layer.route).map((layer) => describeRoute(layer.route)),
+  ...apiRouters.flatMap(([mountPath, router]) =>
+    router.stack.filter((layer) => layer.route).map((layer) => describeRoute(layer.route, mountPath)),
+  ),
+];
 
-app.get('/api/_routes', (_req, res) => {
+app.get("/api/_routes", (req, res) => {
+  if (!LOCAL_ADDRESSES.has(req.socket.remoteAddress)) {
+    return res.status(404).end();
+  }
+
   res.json(listRoutes());
 });
 
-// --------------------------------------------------------------
 
 app.listen(PORT, () => {
   console.log(`API server listening on http://localhost:${PORT}`);

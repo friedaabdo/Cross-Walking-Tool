@@ -67,9 +67,19 @@ router.post("/parse", async (req, res) => {
   } catch (err) {
     console.error("Foundry agent call failed:", err);
     const signInProblem = /Credential|Authentication/i.test(`${err?.name} ${err?.cause?.name}`);
+
+    if (signInProblem) {
+      // The steps go in the server log for whoever runs the API; the page only tells the user who to ask.
+      console.error(
+        "Azure sign-in missing or expired. As the user that runs this API, run `az login` " +
+          "(on the VM: `az login --use-device-code`). No restart is needed afterwards, unless the Azure CLI " +
+          "was only just installed: then restart the API from a new terminal so it can find `az`.",
+      );
+    }
+
     return res.status(502).json({
       error: signInProblem
-        ? "The server isn't signed in to Azure. Run az login, then restart the API from a new terminal."
+        ? "The server isn't signed in to Azure. Please let the site admin know"
         : "Failed to reach the syllabus agent",
     });
   }
