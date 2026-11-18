@@ -117,9 +117,6 @@ function MainDataStep({
 
   const handleCampusChange = (event) => applyCampus(event.target.value);
 
-  console.log("campusList", campusList);
-  console.log("tagsList", tagsList);
-  console.log("departmentsList", departmentsList);
 
   const config = {
     learningExperience: {
@@ -218,12 +215,6 @@ function MainDataStep({
       return;
     }
 
-    console.log("Selected syllabus file:", {
-      name: file.name,
-      type: file.type,
-      size: file.size,
-    });
-
     try {
       const dataUrl = await handleFileUpload(file);
       setImportError(null);
@@ -237,11 +228,9 @@ function MainDataStep({
         setIsParsing(true);
 
         try {
-          console.log("Extracting text from PDF...");
           const extractedText = await extractPdfText(file);
 
           const agentResult = await parseSyllabusWithAgent(extractedText);
-          console.log("Syllabus agent result:", agentResult);
 
           const { fields, campusName, departmentName, outcomesDraft } = agentResultToForm(agentResult);
           Object.entries(fields).forEach(([name, value]) => {
@@ -391,7 +380,6 @@ function MainDataStep({
         return null;
     }
   };
-  console.log("formData", formData);
 
   return (
     <div id="main-data" className="wizard-shell">

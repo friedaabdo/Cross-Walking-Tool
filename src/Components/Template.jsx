@@ -4,47 +4,6 @@ import { useNavigate } from "react-router-dom";
 import Button from "./Button.jsx";
 import { useEffect, useState } from "react";
 
-  //  const createCourseAndMatch = async (experienceId) => {
-  //           try {
-  //             const courseResponse = await fetch("/api/cuny-courses", {
-  //               method: "POST",
-  //               headers: { "Content-Type": "application/json" },
-  //               body: JSON.stringify({ title: "New Course", description: "" }),
-  //             });
-
-  //             if (!courseResponse.ok) {
-  //               throw new Error("Failed to create CUNY course");
-  //             }
-
-  //             const courseData = await courseResponse.json();
-  //             const courseId = courseData?.courseId;
-
-  //             if (!courseId) {
-  //               throw new Error("Missing course id from response");
-  //             }
-
-  //             const matchResponse = await fetch("/api/matches", {
-  //               method: "POST",
-  //               headers: { "Content-Type": "application/json" },
-  //               body: JSON.stringify({
-  //                 courseId,
-  //                 experienceId,
-  //               }),
-  //             });
-
-  //             if (!matchResponse.ok) {
-  //               throw new Error("Failed to create match");
-  //             }
-
-  //             const matchData = await matchResponse.json();
-
-  //             window.location.href = `/add-equivalency?courseId=${courseId}&experienceId=${experienceId}&matchId=${matchData?.matchId ?? ""}`;
-  //           } catch (err) {
-  //             console.error("Error creating course and match:", err);
-  //             alert("Failed to create course or match. Please try again.");
-  //           }
-  //         };
-
 function Template({ title, description, link, experienceId, setTemplateId }) {
   const navigate = useNavigate();
   const [showDetails, setShowDetails] = useState(false);

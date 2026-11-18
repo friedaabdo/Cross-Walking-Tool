@@ -183,65 +183,6 @@ export const parseInputToOutcomeSections = (value) => {
   return sections;
 };
 
-export const parseInputToOutcomeLines = (value) => {
-  if (!value) {
-    return [];
-  }
-
-  if (!value.includes("<")) {
-    return String(value)
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line !== "");
-  }
-
-  const container = document.createElement("div");
-  container.innerHTML = value;
-
-  const lines = [];
-  let currentLine = "";
-
-  const pushCurrentLine = () => {
-    const trimmed = currentLine.trim();
-    if (trimmed) {
-      lines.push(trimmed);
-    }
-    currentLine = "";
-  };
-
-  Array.from(container.children).forEach((node) => {
-    const tag = node.tagName.toLowerCase();
-
-    if (tag === "ul" || tag === "ol") {
-      const bullets = Array.from(node.querySelectorAll("li"))
-        .map((li) => li.textContent?.trim() ?? "")
-        .filter((item) => item !== "");
-
-      if (bullets.length === 0) {
-        return;
-      }
-
-      const bulletText = bullets.map((item) => `- ${item}`).join("\n");
-      currentLine = currentLine ? `${currentLine}\n${bulletText}` : bulletText;
-      return;
-    }
-
-    const blockText = node.textContent?.trim() ?? "";
-    if (!blockText) {
-      return;
-    }
-
-    if (currentLine) {
-      pushCurrentLine();
-    }
-
-    currentLine = blockText;
-  });
-
-  pushCurrentLine();
-  return lines;
-};
-
 const escapeHtml = (value) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

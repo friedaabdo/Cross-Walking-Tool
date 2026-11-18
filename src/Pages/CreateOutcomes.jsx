@@ -45,7 +45,6 @@ function Create_Outcomes({ formProps }) {
     experienceId: experienceId ?? null,
   });
   const createdRecordRef = useRef(null);
-  console.log("Experience id:", formData.experienceId);
   const [outcomesDraft, setOutcomesDraft] = useState("");
   const [currentStep, setCurrentStep] = useState("main");
   const [isRestoring, setIsRestoring] = useState(Boolean(restoreId));

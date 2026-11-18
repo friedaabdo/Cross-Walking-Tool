@@ -57,8 +57,6 @@ function View_equiv() {
 
         setLearningExperience(learningExperienceData);
         setEquivalencies(equivalenciesData);
-        console.log("Fetched learning experience data:", learningExperienceData);
-        console.log("Fetched equivalencies data:", equivalenciesData);
       } catch (error) {
         if (mounted) {
           setError(error.message);
@@ -98,8 +96,6 @@ function View_equiv() {
       .catch((error) => console.error("Error fetching courses:", error));
   }, [equivalencies]);
 
-  console.log("equivalencies:", equivalencies);
-  console.log("courses:", courses);
 
   
 

@@ -34,7 +34,6 @@ const createLearningExperience = async (formData = {}) => {
   const response = experienceId
     ? await axios.put(`/api/learning-experiences/${experienceId}`, payload)
     : await axios.post('/api/learning-experiences', payload)
-  console.log('Created learning experience:', response.data)
   return response.data
 }
 
@@ -65,7 +64,6 @@ const createCunyCourse = async (formData = {}) => {
   const response = courseId
     ? await axios.put(`/api/cuny-courses/${courseId}`, payload)
     : await axios.post('/api/cuny-courses', payload)
-  console.log('Created CUNY course:', response.data)
   return response.data
 }
 
@@ -90,7 +88,6 @@ const submitOutcomes = async (formData = {}) => {
   }
 
   const response = await axios.post('/api/outcomes/bulk-replace', payload)
-  console.log('Submitted outcomes:', response.data)
   return response.data
 }
 
@@ -114,17 +111,6 @@ const createCunyCourseProps = {
   goToEnd: () => {}, // if add-equiv goes to crosswalk with template, if reg crosswalk goes to crosswalk with le it got made with
   experienceId: null,
 }
-
-const createCrosswalkProps = {
-  outcomeType: 'crosswalk',
-  formData: {},
-  onChange: () => {},
-  submitMainData: () => {},
-  submitOutcomes: () => {},
-  submitTagMapping: () => {},
-  goToCrosswalk: () => {},
-}
-
 
 //--------------------------------------------
 
@@ -350,19 +336,6 @@ function AppRoutes() {
         element={<ViewEquiv />}
       />
       <Route path="/crosswalk" element={<CrossWalkRoute />} />
-
-      {/* make 2 functions one to create a new cuny course and one to create a new learning experience. Each function will take in the form data and submit it to the appropriate endpoint. */}
-
-
-
-      <Route
-        path="/create-crosswalk"
-        element={
-          <CreateOutcomes
-          formProps={createCrosswalkProps}
-          />
-        }
-      />
       <Route
         path="/create-learning-experience"
         element={

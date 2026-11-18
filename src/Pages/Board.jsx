@@ -17,7 +17,6 @@ function Board({ setTemplateId }) {
       .then((data) => {
         if (!mounted) return;
         setTemplates(data || []);
-        console.log("Fetched templates data:", data);
         setLoading(false);
       })
       .catch((err) => {

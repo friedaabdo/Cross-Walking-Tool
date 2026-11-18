@@ -179,24 +179,4 @@ router.post("/bulk-replace", async (req, res) => {
   }
 });
 
-router.post("/course", async (req, res) => {
-  const courseId = parsePositiveInt(req.body?.courseId);
-  const outcomes = normalizeOutcomes(req.body?.outcomes);
-
-  if (!courseId) {
-    return res.status(400).json({ error: "courseId is required" });
-  }
-
-  if (!outcomes) {
-    return res.status(400).json({ error: "outcomes must be an array" });
-  }
-
-  try {
-    const result = await replaceOutcomes({ courseId, outcomes });
-    return res.status(201).json(result);
-  } catch {
-    return res.status(500).json({ error: "Failed to save course outcomes" });
-  }
-});
-
 export default router;

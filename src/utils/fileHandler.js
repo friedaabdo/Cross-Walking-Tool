@@ -54,7 +54,6 @@ export const extractPdfText = async (file) => {
 
   try {
     const result = await parser.getText();
-    console.log("PDF parser result:", result);
     return result.text.trim();
   } finally {
     await parser.destroy();
