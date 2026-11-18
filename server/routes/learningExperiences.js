@@ -96,53 +96,6 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.post("/create-template", async (req, res) => {
-  const { title, description = "", link = "", outcomes = [], userId = null } = req.body ?? {};
-
-  if (!title || !String(title).trim()) {
-    return res.status(400).json({ error: "title is required" });
-  }
-
-  try {
-    // Insert the learning experience
-    const experienceResult = await query(
-      `INSERT INTO Learning_Experience (user_id, title, description, link, is_template)
-       VALUES (?, ?, ?, ?, ?)`,
-      [userId, String(title).trim(), String(description), String(link), 1]
-    );
-
-    const experienceId = experienceResult.insertId;
-
-    // Insert each outcome from the parsed sections
-    for (const section of outcomes) {
-      const header = section.header ?? "";
-      const lines = section.lines ?? [];
-
-      for (const line of lines) {
-        await query(
-          `INSERT INTO Outcome (experience_id, outcome_text, category)
-           VALUES (?, ?, ?)`,
-          [experienceId, String(line).trim(), String(header)]
-        );
-      }
-    }
-
-    return res.status(201).json({
-      experienceId,
-      user_id: userId,
-      title: String(title).trim(),
-      description: String(description),
-      link: String(link),
-      outcomesCount: outcomes.reduce((sum, sec) => sum + (sec.lines?.length ?? 0), 0),
-    });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: "Failed to create learning experience" });
-  }
-
-  
-});
-
 router.put("/:experienceId", async (req, res) => {
   const experienceId = req.params?.experienceId;
   const {

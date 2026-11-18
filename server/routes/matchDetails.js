@@ -1,5 +1,5 @@
 import express from "express";
-import { query } from "../db.js";
+import { pool, query } from "../db.js";
 const router = express.Router();
 
 const parsePositiveInt = (value) => {
@@ -24,16 +24,23 @@ router.post("/bulk-replace", async (req, res) => {
         }))
         .filter((item) => item.cunyOutcomeId && (item.experienceOutcomeId || item.notes.trim().length > 0));
 
+    // One transaction, so a failed save leaves the previously saved matches untouched instead of half-deleted.
+    const connection = await pool.getConnection();
+
     try {
-        await query("DELETE FROM Match_Outcome_Details WHERE match_id = ?", [matchId]);
+        await connection.beginTransaction();
+
+        await connection.execute("DELETE FROM Match_Outcome_Details WHERE match_id = ?", [matchId]);
 
         for (const detail of normalizedDetails) {
-            await query(
+            await connection.execute(
                 `INSERT INTO Match_Outcome_Details (match_id, cuny_outcome_id, experience_outcome_id, notes)
                  VALUES (?, ?, ?, ?)`,
                 [matchId, detail.cunyOutcomeId, detail.experienceOutcomeId, detail.notes]
             );
         }
+
+        await connection.commit();
 
         return res.status(201).json({
             message: "Match details saved successfully",
@@ -41,8 +48,11 @@ router.post("/bulk-replace", async (req, res) => {
             insertedCount: normalizedDetails.length,
         });
     } catch (error) {
+        await connection.rollback();
         console.error("Error saving match details:", error);
         return res.status(500).json({ error: "Internal server error" });
+    } finally {
+        connection.release();
     }
 });
 

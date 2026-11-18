@@ -123,20 +123,26 @@ router.put("/:courseId", async (req, res) => {
     syllabusFileUrl = "",
     departmentId = null,
     userId = null,
+    courseCode = "",
   } = req.body ?? {};
 
   if (!courseId) {
     return res.status(400).json({ error: "course id is required" });
   }
 
+  if (!String(courseCode ?? "").trim()) {
+    return res.status(400).json({ error: "courseCode is required" });
+  }
+
   try {
     await query(
       `UPDATE CUNY_Course
-       SET department_id = ?, user_id = ?, title = ?, description = ?, syllabus_file_names = ?, syllabus_file_url = ?
+       SET department_id = ?, user_id = ?, course_code = ?, title = ?, description = ?, syllabus_file_names = ?, syllabus_file_url = ?
        WHERE course_id = ?`,
       [
         departmentId,
         userId,
+        String(courseCode).trim(),
         String(title).trim(),
         String(description),
         String(syllabusFileName),
@@ -149,6 +155,7 @@ router.put("/:courseId", async (req, res) => {
       courseId: Number(courseId),
       department_id: departmentId,
       user_id: userId,
+      course_code: String(courseCode).trim(),
       title: String(title).trim(),
       description: String(description),
       syllabus_file_name: String(syllabusFileName),
