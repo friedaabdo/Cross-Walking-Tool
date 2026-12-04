@@ -7,6 +7,7 @@ import {
   handleFileUpload,
   matchByName,
   MAX_SYLLABUS_FILE_SIZE_BYTES,
+  parseLinkWithAgent,
   parseSyllabusWithAgent,
 } from "../utils/fileHandler";
 import "./CreateWizard.css";
@@ -123,6 +124,12 @@ function MainDataStep({
       title: "Learning Experience",
       fields: [
         {
+          name: "syllabus",
+          label: "Syllabus",
+          type: "file",
+          placeholder: "Attach Course Syllabus",
+        },
+        {
           name: "title",
           label: "Title",
           type: "text",
@@ -205,8 +212,58 @@ function MainDataStep({
 
   const [importError, setImportError] = useState(null);
   const [isParsing, setIsParsing] = useState(false);
+  // "Read from link" on the learning experience URL field: { state: "reading" | "done" | "error", message, sources }
+  const [linkStatus, setLinkStatus] = useState(null);
 
   const currentConfig = config[outcomeType];
+
+  // Fills the form from an agent result. keepLink leaves the URL field alone (when the user typed the URL that was read).
+  const applyAgentResult = async (agentResult, { keepLink = false } = {}) => {
+    const { fields, campusName, departmentName, outcomesDraft } = agentResultToForm(agentResult);
+    Object.entries(fields).forEach(([name, value]) => {
+      if (value && !(keepLink && name === "LElink")) {
+        handleFieldChange(name, value);
+      }
+    });
+    setOutcomesDraft?.(outcomesDraft);
+
+    const campus = matchByName(campusList, (item) => item.school_name, campusName);
+    if (campus) {
+      applyCampus(campus.school_id);
+      const department = matchByName(
+        await fetchDepartments(campus.school_id),
+        (item) => item.department_name,
+        departmentName,
+      );
+      if (department) {
+        handleFieldChange("department", {
+          id: department.department_id,
+          name: department.department_name,
+        });
+      }
+    }
+  };
+
+  const handleReadLink = async () => {
+    const url = String(formData?.LElink ?? "").trim();
+    if (!url) {
+      return;
+    }
+
+    setLinkStatus({ state: "reading" });
+
+    try {
+      const { result, sources } = await parseLinkWithAgent(url);
+      await applyAgentResult(result, { keepLink: true });
+      setLinkStatus({ state: "done", sources });
+    } catch (error) {
+      console.error("Failed to read the link with the agent:", error);
+      setLinkStatus({
+        state: "error",
+        message: `Couldn't read the link automatically (${error.message}). You can upload a file or enter the details by hand.`,
+      });
+    }
+  };
 
   const handleFileChange = async (event) => {
     const file = event.target.files?.[0];
@@ -227,31 +284,8 @@ function MainDataStep({
       try {
         const extractedText = await extractSyllabusText(file);
 
-        const agentResult = await parseSyllabusWithAgent(extractedText);
-
-        const { fields, campusName, departmentName, outcomesDraft } = agentResultToForm(agentResult);
-        Object.entries(fields).forEach(([name, value]) => {
-          if (value) {
-            handleFieldChange(name, value);
-          }
-        });
-        setOutcomesDraft?.(outcomesDraft);
-
-        const campus = matchByName(campusList, (item) => item.school_name, campusName);
-        if (campus) {
-          applyCampus(campus.school_id);
-          const department = matchByName(
-            await fetchDepartments(campus.school_id),
-            (item) => item.department_name,
-            departmentName,
-          );
-          if (department) {
-            handleFieldChange("department", {
-              id: department.department_id,
-              name: department.department_name,
-            });
-          }
-        }
+        const agentResult = await parseSyllabusWithAgent(extractedText, outcomeType);
+        await applyAgentResult(agentResult);
       } catch (error) {
         console.error("Failed to read syllabus with the agent:", error);
         setImportError(
@@ -281,12 +315,42 @@ function MainDataStep({
         );
       case "url":
         return (
-          <InputLine
-            type="url"
-            placeholder={field.placeholder}
-            value={formData?.[field.name] ?? ""}
-            onChange={(e) => handleFieldChange(field.name, e.target.value)}
-          />
+          <>
+            <InputLine
+              type="url"
+              placeholder={field.placeholder}
+              value={formData?.[field.name] ?? ""}
+              onChange={(e) => handleFieldChange(field.name, e.target.value)}
+            />
+            {outcomeType === "learningExperience" ? (
+              <>
+                <button
+                  type="button"
+                  className="wizard-button secondary"
+                  onClick={handleReadLink}
+                  disabled={!String(formData?.[field.name] ?? "").trim() || linkStatus?.state === "reading"}
+                >
+                  Read from link
+                </button>
+                {linkStatus?.state === "reading" ? <p>Reading the link…</p> : null}
+                {linkStatus?.state === "done" ? (
+                  <p>
+                    Read from:{" "}
+                    {linkStatus.sources.map((source, index) => (
+                      <span key={source.url}>
+                        {index > 0 ? ", " : ""}
+                        <a href={source.url} target="_blank" rel="noreferrer">
+                          {source.kind === "pdf" ? "PDF" : "page"} {index + 1}
+                        </a>
+                      </span>
+                    ))}
+                    . Double check the extracted data.
+                  </p>
+                ) : null}
+                {linkStatus?.state === "error" ? <p>{linkStatus.message}</p> : null}
+              </>
+            ) : null}
+          </>
         );
 
       case "textarea":
@@ -301,7 +365,7 @@ function MainDataStep({
       case "file":
         return (
           <>
-          <h4>Upload the CUNY course syllabus (PDF or Word .docx) first to extract data</h4>
+          <h4>Upload the {currentConfig.title} syllabus (PDF or Word .docx) first to extract data</h4>
           <h5 style={{ color: "red" }}>Double check the extracted data, and make any necessary corrections.</h5>
             <InputLine
               type="file"

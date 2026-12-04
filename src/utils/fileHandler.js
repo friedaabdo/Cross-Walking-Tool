@@ -101,12 +101,13 @@ export const extractSyllabusText = async (file) => {
   return text;
 };
 
-// Sends the extracted syllabus text to the Foundry agent (through our server) and returns the agent's JSON object.
-export const parseSyllabusWithAgent = async (text) => {
+// Sends the extracted text to a Foundry agent (through our server) and returns the agent's JSON object.
+// kind picks the agent: "cunyCourse" (default) for course syllabi, "learningExperience" for certification or training documents.
+export const parseSyllabusWithAgent = async (text, kind = "cunyCourse") => {
   const response = await fetch("/api/syllabus/parse", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, kind }),
   });
   const payload = await response.json().catch(() => ({}));
 
@@ -115,6 +116,23 @@ export const parseSyllabusWithAgent = async (text) => {
   }
 
   return payload.result;
+};
+
+// Asks the server to read a learning experience's web page or PDF link (plus linked outcome documents) and send the
+// text to the learning experience agent. Returns { result, sources }.
+export const parseLinkWithAgent = async (url) => {
+  const response = await fetch("/api/syllabus/parse-link", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(payload.error || "The link couldn't be read.");
+  }
+
+  return { result: payload.result, sources: payload.sources ?? [] };
 };
 
 const asText = (value) => String(value ?? "").trim();
@@ -149,7 +167,9 @@ const outcomesToHtml = (outcomes) =>
     })),
   );
 
-// The agent returns { formData: { title, courseCode, description, campus, department, outcomes } } with null for anything it can't find.
+// The syllabus agent returns { formData: { title, courseCode, description, campus, department, outcomes } } and the
+// learning experience agent returns { formData: { title, description, link, outcomes } }, with null for anything not found.
+// Empty fields are skipped by the form, so each page only receives the fields its agent filled in.
 export const agentResultToForm = (result) => {
   const data = result?.formData ?? {};
 
@@ -158,6 +178,7 @@ export const agentResultToForm = (result) => {
       title: asText(data.title),
       courseCode: asText(data.courseCode),
       description: asText(data.description),
+      LElink: asText(data.link),
     },
     campusName: firstText(data.campus),
     departmentName: firstText(data.department),

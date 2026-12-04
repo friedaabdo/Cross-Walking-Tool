@@ -68,8 +68,8 @@ function Textarea({ pageName, value, onChange }) {
   }, [onChange, pageName]);
 
   // Keep the editor content in sync when the `value` prop changes.
-  // If `value` looks like HTML (contains '<'), we write it directly into
-  // the editor root; otherwise we set plain text so Quill handles formatting.
+  // If `value` looks like HTML (contains '<'), we load it through Quill's HTML import;
+  // otherwise we set plain text so Quill handles formatting.
   useEffect(() => {
     if (!quillRef.current) {
       return;
@@ -80,8 +80,10 @@ function Textarea({ pageName, value, onChange }) {
 
     if (nextValue !== currentValue) {
       if (nextValue.includes("<")) {
-        // If incoming value is HTML, set the editor's innerHTML directly.
-        quillRef.current.root.innerHTML = nextValue || EMPTY_HTML;
+        // Quill only understands its own list markup (<ol><li data-list="bullet">), so writing plain <ul><li> HTML
+        // straight into the editor turned bullet lists into empty lines. Its HTML import converts them instead.
+        // "silent" keeps this from firing onChange, so the parent keeps the value it passed in.
+        quillRef.current.clipboard.dangerouslyPasteHTML(nextValue, "silent");
         return;
       }
 
