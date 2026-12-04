@@ -1,41 +1,16 @@
 import { useState, useEffect } from "react";
 
 import InputLine from "../Components/InputLine.jsx";
-import {
-  agentResultToForm,
-  extractSyllabusText,
-  handleFileUpload,
-  matchByName,
-  MAX_SYLLABUS_FILE_SIZE_BYTES,
-  parseLinkWithAgent,
-  parseSyllabusWithAgent,
-} from "../utils/fileHandler";
+import { fetchDepartments } from "../utils/agentImport";
 import "./CreateWizard.css";
 
-const departmentRequests = new Map();
-
-// One request per campus; the department dropdown and the syllabus reader both use it.
-const fetchDepartments = (campusId) => {
-  if (!departmentRequests.has(campusId)) {
-    departmentRequests.set(
-      campusId,
-      fetch(`/api/departments/${campusId}`)
-        .then((res) => res.json())
-        .then((data) => (Array.isArray(data) ? data : [])),
-    );
-  }
-
-  return departmentRequests.get(campusId);
-};
-
+// The inputs page. Uploading a document or reading a link happens on the step before it (ImportStep).
 function MainDataStep({
   formData,
   setFormData,
-  setOutcomesDraft,
   onNext,
   onBack,
   outcomeType,
- 
 }) {
   const handleFieldChange = (name, value) => {
     setFormData((prev) => ({
@@ -124,12 +99,6 @@ function MainDataStep({
       title: "Learning Experience",
       fields: [
         {
-          name: "syllabus",
-          label: "Syllabus",
-          type: "file",
-          placeholder: "Attach Course Syllabus",
-        },
-        {
           name: "title",
           label: "Title",
           type: "text",
@@ -158,12 +127,6 @@ function MainDataStep({
     cunyCourse: {
       title: "CUNY Course",
       fields: [
-        {
-          name: "syllabus",
-          label: "Syllabus",
-          type: "file",
-          placeholder: "Attach Course Syllabus",
-        },
         {
           name: "title",
           label: "Title",
@@ -210,96 +173,8 @@ function MainDataStep({
     },
   };
 
-  const [importError, setImportError] = useState(null);
-  const [isParsing, setIsParsing] = useState(false);
-  // "Read from link" on the learning experience URL field: { state: "reading" | "done" | "error", message, sources }
-  const [linkStatus, setLinkStatus] = useState(null);
-
   const currentConfig = config[outcomeType];
-
-  // Fills the form from an agent result. keepLink leaves the URL field alone (when the user typed the URL that was read).
-  const applyAgentResult = async (agentResult, { keepLink = false } = {}) => {
-    const { fields, campusName, departmentName, outcomesDraft } = agentResultToForm(agentResult);
-    Object.entries(fields).forEach(([name, value]) => {
-      if (value && !(keepLink && name === "LElink")) {
-        handleFieldChange(name, value);
-      }
-    });
-    setOutcomesDraft?.(outcomesDraft);
-
-    const campus = matchByName(campusList, (item) => item.school_name, campusName);
-    if (campus) {
-      applyCampus(campus.school_id);
-      const department = matchByName(
-        await fetchDepartments(campus.school_id),
-        (item) => item.department_name,
-        departmentName,
-      );
-      if (department) {
-        handleFieldChange("department", {
-          id: department.department_id,
-          name: department.department_name,
-        });
-      }
-    }
-  };
-
-  const handleReadLink = async () => {
-    const url = String(formData?.LElink ?? "").trim();
-    if (!url) {
-      return;
-    }
-
-    setLinkStatus({ state: "reading" });
-
-    try {
-      const { result, sources } = await parseLinkWithAgent(url);
-      await applyAgentResult(result, { keepLink: true });
-      setLinkStatus({ state: "done", sources });
-    } catch (error) {
-      console.error("Failed to read the link with the agent:", error);
-      setLinkStatus({
-        state: "error",
-        message: `Couldn't read the link automatically (${error.message}). You can upload a file or enter the details by hand.`,
-      });
-    }
-  };
-
-  const handleFileChange = async (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    try {
-      const dataUrl = await handleFileUpload(file);
-      setImportError(null);
-      handleFieldChange("syllabusFile", dataUrl);
-      handleFieldChange("syllabusFileName", file.name);
-
-      // PDF and .docx are read; any other file stays attached and the message below says it couldn't be read.
-      setIsParsing(true);
-
-      try {
-        const extractedText = await extractSyllabusText(file);
-
-        const agentResult = await parseSyllabusWithAgent(extractedText, outcomeType);
-        await applyAgentResult(agentResult);
-      } catch (error) {
-        console.error("Failed to read syllabus with the agent:", error);
-        setImportError(
-          `Couldn't read the syllabus automatically (${error.message}). You can enter the details by hand.`,
-        );
-      } finally {
-        setIsParsing(false);
-      }
-    } catch (error) {
-      console.error("Failed to process uploaded syllabus:", error);
-      setImportError(error.message || "Failed to process uploaded syllabus.");
-      event.target.value = "";
-    }
-  };
+  const importNote = formData?.importNote;
 
   // Renders the appropriate input field based on the field type
   const renderField = (field) => {
@@ -315,42 +190,12 @@ function MainDataStep({
         );
       case "url":
         return (
-          <>
-            <InputLine
-              type="url"
-              placeholder={field.placeholder}
-              value={formData?.[field.name] ?? ""}
-              onChange={(e) => handleFieldChange(field.name, e.target.value)}
-            />
-            {outcomeType === "learningExperience" ? (
-              <>
-                <button
-                  type="button"
-                  className="wizard-button secondary"
-                  onClick={handleReadLink}
-                  disabled={!String(formData?.[field.name] ?? "").trim() || linkStatus?.state === "reading"}
-                >
-                  Read from link
-                </button>
-                {linkStatus?.state === "reading" ? <p>Reading the link…</p> : null}
-                {linkStatus?.state === "done" ? (
-                  <p>
-                    Read from:{" "}
-                    {linkStatus.sources.map((source, index) => (
-                      <span key={source.url}>
-                        {index > 0 ? ", " : ""}
-                        <a href={source.url} target="_blank" rel="noreferrer">
-                          {source.kind === "pdf" ? "PDF" : "page"} {index + 1}
-                        </a>
-                      </span>
-                    ))}
-                    . Double check the extracted data.
-                  </p>
-                ) : null}
-                {linkStatus?.state === "error" ? <p>{linkStatus.message}</p> : null}
-              </>
-            ) : null}
-          </>
+          <InputLine
+            type="url"
+            placeholder={field.placeholder}
+            value={formData?.[field.name] ?? ""}
+            onChange={(e) => handleFieldChange(field.name, e.target.value)}
+          />
         );
 
       case "textarea":
@@ -361,24 +206,6 @@ function MainDataStep({
             onChange={(e) => handleFieldChange(field.name, e.target.value)}
             rows={4}
           />
-        );
-      case "file":
-        return (
-          <>
-          <h4>Upload the {currentConfig.title} syllabus (PDF or Word .docx) first to extract data</h4>
-          <h5 style={{ color: "red" }}>Double check the extracted data, and make any necessary corrections.</h5>
-            <InputLine
-              type="file"
-              placeholder={field.placeholder}
-              accept=".pdf,.doc,.docx"
-              onChange={handleFileChange}
-            />
-            {formData.syllabusFileName ? (
-              <p>Uploaded: {formData.syllabusFileName}</p>
-            ) : null}
-            {isParsing ? <p>Reading the syllabus…</p> : null}
-            {importError ? <p>{importError}</p> : null}
-          </>
         );
       case "select": {
         //THIS ALSO NEEDS TO BE REVISITED. THERE MUST BE A WAY TO BE ABLE TO USE THE FUNCTIONS FROM THE OBJECT ABOVE. OR SOMETHING IDK. I NEED SLEEP
@@ -447,6 +274,35 @@ function MainDataStep({
         <h3>Let's create a {currentConfig.title}</h3>
         <p className="wizard-subtitle">Add the core record details before we parse outcomes.</p>
       </div>
+
+      {importNote ? (
+        <p className="import-note">
+          Filled in from{" "}
+          {importNote.kind === "link" ? (
+            <>
+              the link
+              {importNote.sources?.length
+                ? importNote.sources.map((source, index) => (
+                    <span key={source.url}>
+                      {index === 0 ? " (" : ", "}
+                      <a href={source.url} target="_blank" rel="noreferrer">
+                        {source.kind === "pdf" ? "PDF" : "page"} {index + 1}
+                      </a>
+                      {index === importNote.sources.length - 1 ? ")" : ""}
+                    </span>
+                  ))
+                : null}
+            </>
+          ) : (
+            <strong>{importNote.label}</strong>
+          )}
+          . Double check the details and make any corrections.
+        </p>
+      ) : formData?.syllabusFileName ? (
+        <p className="import-note">
+          Attached: <strong>{formData.syllabusFileName}</strong>
+        </p>
+      ) : null}
 
       <div className="wizard-grid">
         {currentConfig.fields.map((field) => (

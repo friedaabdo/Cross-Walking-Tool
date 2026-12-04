@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import ImportStep from "./ImportStep.jsx";
 import MainDatastep from "./MainDataStep.jsx";
 import ParseOutcomesStep from "./ParseOutcomesStep.jsx";
 import ReviewOutcomesStep from "./ReviewOutcomesStep.jsx";
@@ -46,7 +47,9 @@ function Create_Outcomes({ formProps }) {
   });
   const createdRecordRef = useRef(null);
   const [outcomesDraft, setOutcomesDraft] = useState("");
-  const [currentStep, setCurrentStep] = useState("main");
+  // Steps: import (upload a document or link) -> main (inputs) -> parse-outcomes -> review-outcomes.
+  // Reopening saved work skips straight to the review step.
+  const [currentStep, setCurrentStep] = useState("import");
   const [isRestoring, setIsRestoring] = useState(Boolean(restoreId));
 
   // Coming back to a saved learning experience or CUNY course: reload it and reopen the review step.
@@ -193,13 +196,23 @@ function Create_Outcomes({ formProps }) {
 
   return (
     <div id="create-outcomes">
+      {currentStep === "import" && (
+        <ImportStep
+          formData={formData}
+          setFormData={setFormData}
+          setOutcomesDraft={setOutcomesDraft}
+          onNext={() => setCurrentStep("main")}
+          onBack={goBack}
+          outcomeType={outcomeType}
+        />
+      )}
+
       {currentStep === "main" && (
         <MainDatastep
           formData={formData}
           setFormData={setFormData}
-          setOutcomesDraft={setOutcomesDraft}
           onNext={handleSubmitMain}
-          onBack={goBack}
+          onBack={() => setCurrentStep("import")}
           outcomeType={outcomeType}
         />
       )}
