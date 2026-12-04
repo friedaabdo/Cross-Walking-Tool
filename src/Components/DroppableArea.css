@@ -1,8 +1,9 @@
+/* A Matches box on the crosswalk page. */
 .droppable-area {
-  border: 2px dashed #b7c5dd;
-  border-radius: 12px;
-  padding: 16px;
   display: flex;
   align-items: flex-start;
-  background: #f8fbff;
+  padding: var(--space-4);
+  border: 2px dashed var(--slate-light);
+  border-radius: var(--radius-md);
+  background: var(--panel-bg);
 }

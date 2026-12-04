@@ -1,12 +1,24 @@
+/* Equivalencies page. (Its rules used to include a stray site-wide "h4, p" rule that shrank every paragraph in the app
+   once this page had been visited; everything here is now scoped to the page's own classes.) */
 .equivalency-card {
-     border: 1px solid var(--card-border-color);
-     border-radius: 8px;
-     padding: 10px;
-     margin-bottom: 10px;
-     background-color: var(--card-bg);
- }
+  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--card-shadow);
+}
 
- h4, p {
-     margin: 0 0 5px 0;
-     font-size: .9rem;
- }
+.equivalency-card h4 {
+  margin: 0 0 var(--space-2);
+}
+
+.equivalency-card h4 a,
+.equivalency-card a h4 {
+  color: var(--color-primary);
+}
+
+.equivalency-card p {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+}

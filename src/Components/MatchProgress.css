@@ -25,7 +25,7 @@
 .match-progress-track {
   position: relative;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-soft);
   border: 1px solid var(--card-border-color);
   overflow: visible;
@@ -33,7 +33,7 @@
 
 .match-progress-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--azure);
   transition: width 0.3s ease;
 }

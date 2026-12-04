@@ -9,16 +9,16 @@
   border: 1px solid var(--card-border-color);
   border-bottom: 0;
   background: var(--bg-soft);
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
 }
 
 .textarea-quill-shell .ql-container {
   border: 1px solid var(--card-border-color);
   border-top: 1px solid var(--card-border-color);
   background: var(--bg-surface);
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow-y: auto;

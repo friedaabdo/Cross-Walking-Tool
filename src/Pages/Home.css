@@ -1,15 +1,8 @@
-#home-div {
-	margin: 0 auto;
-	padding: 28px;
-	border: 1px solid var(--card-border-color);
-	border-radius:0px 0px 18px 18px;
-	background: var(--bg-surface);
-	box-shadow: var(--panel-shadow);
-}
-
+/* Home sits in the shared page panel (App.css). */
 .home-actions {
-	display: flex;
-	gap: 12px;
-	flex-wrap: wrap;
-	justify-content: center;
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-6);
 }

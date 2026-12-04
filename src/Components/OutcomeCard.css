@@ -1,118 +1,15 @@
+/* Course outcome cards on the crosswalk page (CrosswalkRow). Their border color shows importance (WeightControl.css). */
 .outcome-card-item {
     font-size: var(--font-size-card);
     font-weight: 400;
     padding: var(--space-3);
     position: relative;
-    border: 1px solid rgba(31, 92, 255, 0.18);
-    border-radius: 12px;
+    border: 1px solid var(--card-border-color);
+    border-radius: var(--radius-md);
     min-height: var(--card-min-height);
-    box-sizing: border-box;
-    margin: 5px;
+    margin: 0;
     white-space: pre-wrap;
     background: var(--bg-surface);
-}
-
-#confirmation-area .outcome-card-item {
-     /* height: var(--card-collapsed-height); */
-     min-height: var(--card-min-height);
-     max-height: var(--card-collapsed-height);
-     overflow: hidden;
-}
-
-#confirmation-area .outcome-card-item.has-overflow::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 72px;
-    pointer-events: none;
-    z-index: 0;
-    background: linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0),
-        rgba(255, 255, 255, 0.96) 82%
-    );
-}
-
-#confirmation-area .outcome-card-top-right-control,
-#confirmation-area .outcome-rich-content {
-    position: relative;
-    z-index: 1;
-}
-
-.outcome-card-top-right-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1rem;
-    line-height: 1;
-    cursor: pointer;
-    border: none;
-    background: transparent;
-    padding: 0;
-    margin: 0;
-}
-
-.outcome-card-top-right-control {
-    position: absolute;
-    top: 4px;
-    /* right: 0px; */
-    z-index: 0;
-    line-height: 1;
-    margin-bottom: 2px;
-    z-index: 2;
-}
-
-.outcome-card-link-tooltip {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    display: none;
-    width: 240px;
-    padding: 10px;
-    border: 1px solid rgba(255, 183, 27, 0.28);
-    border-radius: 8px;
-    background: var(--bg-surface);
-    box-shadow: var(--panel-shadow);
-}
-
-.outcome-card-link-tooltip.is-open {
-    display: block;
-}
-
-.outcome-card-link-label {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.outcome-card-link-input {
-    width: 100%;
-    box-sizing: border-box;
-    border: 1px solid rgba(31, 92, 255, 0.20);
-    border-radius: 6px;
-    padding: 6px 8px;
-    margin-bottom: 8px;
-    background: var(--bg-surface);
-    color: inherit;
-}
-
-.outcome-card-link-button {
-    border: 1px solid var(--card-border-color);
-    border-radius: 6px;
-    padding: 4px 10px;
-    background: var(--bg-primary);
-    color: inherit;
-    cursor: pointer;
-}
-
-.outcome-card-link-preview {
-    display: inline-block;
-    margin-left: 10px;
-    font-size: 0.8rem;
-    text-decoration: underline;
 }
 
 /* Review step: each outcome is a card. Its border color shows importance (see WeightControl.css);
@@ -128,7 +25,7 @@
     align-items: flex-start;
     gap: var(--space-3);
     padding: var(--space-3);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: var(--bg-surface);
     box-sizing: border-box;
 }

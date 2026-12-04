@@ -248,7 +248,7 @@ function CrossWalkRoute() {
   const syllLines = useMemo(() => courseOutcomeRows.map((row) => row.outcomeText ?? ''), [courseOutcomeRows])
 
   if (!crosswalkCourseId || !crosswalkExperienceId) {
-    return <Navigate to="/board" replace />
+    return <Navigate to="/templates" replace />
   }
 
   // Opened from the create wizard: Back reopens that wizard step. Opened any other way (e.g. the equivalency list): browser back.
@@ -293,7 +293,7 @@ function AppRoutes() {
     const experienceId = formData?.experienceId ?? formData?.experience_id ?? fallbackExperienceId ?? null
 
     if (!courseId || !experienceId) {
-      navigate('/board')
+      navigate('/templates')
       return
     }
 
@@ -315,17 +315,23 @@ function AppRoutes() {
     })
   }
 
+  // The crosswalk needs room for its three columns, so its nav and panel are wider than on the other pages.
+  const isWidePage = location.pathname === '/crosswalk'
+
   return (
-    <div className="App">
-  {/* <h1>CUNY CPL Evaluation Cross Walking Tool</h1> */}
+    <div className={`App${isWidePage ? ' is-wide' : ''}`}>
       <Nav />
+      {/* Every page sits in the same white panel, joined to the nav above it. */}
+      <main className="page-panel">
       <Suspense fallback={<p>Loading page...</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
       <Route
-        path="/board"
+        path="/templates"
         element={<Board templateId={templateId} setTemplateId={setTemplateId} />}
       />
+      {/* The templates page used to be at /board; keep old links and bookmarks working. */}
+      <Route path="/board" element={<Navigate to="/templates" replace />} />
       <Route
         path="/equivalency/:experienceId"
         element={<ViewEquiv />}
@@ -344,7 +350,7 @@ function AppRoutes() {
                 const experienceId = formData?.experienceId ?? formData?.experience_id ?? null
 
                 if (!experienceId) {
-                  navigate('/board')
+                  navigate('/templates')
                   return
                 }
 
@@ -382,7 +388,7 @@ function AppRoutes() {
         path="/create-template"
         element={
           <CreateOutcomes
-          formProps={{ ...createLearningExperienceProps, is_template: true, goToEnd: () => window.location.href = '/board' }}
+          formProps={{ ...createLearningExperienceProps, is_template: true, goToEnd: () => window.location.href = '/templates' }}
           />
         }
       />
@@ -407,9 +413,10 @@ function AppRoutes() {
       <Route path="/*" element={<h1>404 Not Found</h1>} />
     </Routes>
     </Suspense>
-    
-     </div> 
-   ) }
+      </main>
+    </div>
+  )
+}
 
 function App() {
   return (

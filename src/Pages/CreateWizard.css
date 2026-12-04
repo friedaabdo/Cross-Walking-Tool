@@ -1,110 +1,87 @@
-.wizard-shell {
-  max-width: 900px;
-  margin: 2rem auto;
-  padding: 1.5rem;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(42, 78, 150, 0.12);
-  box-shadow: 0 18px 42px rgba(27, 38, 72, 0.09);
-}
-
+/* The create wizard steps sit in the shared page panel (App.css), so the steps themselves have no panel of their own. */
 .wizard-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
 }
 
 .wizard-header h3 {
   margin: 0;
-  font-size: clamp(1.5rem, 2vw, 2rem);
-  color: #183a7a;
+  font-size: var(--text-xl);
+  color: var(--color-primary);
 }
 
 .wizard-subtitle {
-  margin: 0.5rem 0 0;
-  color: #5e6a82;
-  font-size: 0.96rem;
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
 }
 
 .wizard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem 1.25rem;
+  gap: var(--space-4) var(--space-5);
 }
 
 .field-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 0.4rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .field-group label {
-  color: #214a8b;
+  color: var(--color-primary);
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
 }
 
-.field-group input,
-.field-group textarea,
-.field-group select {
-  width: 100%;
-  border: 1px solid rgba(57, 86, 155, 0.2);
-  border-radius: 12px;
-  background: #f9fbff;
-  color: #1f2f4f;
-  padding: 0.8rem 0.9rem;
-  font: inherit;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
+/* Inputs, text areas and dropdowns get their look from index.css. */
 .field-group textarea {
   min-height: 120px;
   resize: vertical;
 }
 
-.field-group input:focus,
-.field-group textarea:focus,
-.field-group select:focus {
-  border-color: rgba(47, 111, 237, 0.75);
-  box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.08);
-  outline: none;
-}
-
 .field-group .input-line {
   width: 100%;
+  margin: 0;
 }
 
-.field-group .input-line input {
-  width: 100%;
+/* Tag buttons on the inputs page */
+.tag-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tag-chip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .wizard-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(42, 78, 150, 0.12);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--card-border-color);
 }
 
 .wizard-button {
   min-width: 140px;
 }
 
-.wizard-button.secondary {
-  background: #edf3ff;
-  color: #224d9a;
-  border-color: rgba(57, 86, 155, 0.2);
-}
-
-.wizard-button.secondary:hover:not(:disabled) {
-  background: #e4eeff;
-}
-
 .parse-panel,
 .review-panel {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
+}
+
+.parse-panel .wizard-header,
+.review-panel .wizard-header {
+  margin-bottom: 0;
 }
 
 .parse-textarea-wrap {
@@ -112,19 +89,22 @@
 }
 
 .review-summary {
-  background: linear-gradient(180deg, #f8fbff 0%, #f0f5ff 100%);
-  border: 1px solid rgba(42, 78, 150, 0.12);
-  border-radius: 18px;
-  padding: 1rem;
+  padding: var(--space-4);
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--radius-md);
+  background: var(--panel-bg);
 }
 
 .review-summary p {
   margin: 0;
-  color: #4d5d79;
+}
+
+.review-summary p + p {
+  margin-top: var(--space-1);
 }
 
 .review-card-wrap {
-  margin-top: 0.25rem;
+  margin-top: var(--space-1);
 }
 
 /* ---------- Import step (upload a document or paste a link before the inputs) ---------- */
@@ -138,7 +118,7 @@
 .import-option {
   padding: var(--space-3);
   border: 1px solid var(--card-border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
 }
 
@@ -174,7 +154,7 @@
   margin: 0 0 var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--card-border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-primary-soft);
   color: var(--indigo);
   font-size: var(--font-size-small);

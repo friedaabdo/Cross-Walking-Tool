@@ -34,13 +34,13 @@
 .weight-button {
   width: 28px;
   height: 26px;
-  margin: 0; /* overrides the site-wide 20px button margins */
+  margin: 0;
   padding: 0;
   border: 1px solid var(--card-border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-surface);
   color: var(--cuny-blue);
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;

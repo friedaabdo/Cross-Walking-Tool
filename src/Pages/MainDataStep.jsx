@@ -251,9 +251,11 @@ function MainDataStep({
       case "multiSelect":
         return (
           //THIS NEEDS TO BE REVISTED. AT LEAST ITS RENDERING BUTTONS FOR NOW. ONCLICK NEEDS TO BE FIXED. TAGS NEED THEIR OWN ONCLICK HANDLER TO ADD THE KEY(CATEGORY) AS A NEW KEY TO THE FORM DATA OBJECT. AND THEN WHEN YOU CLICK ON THE BUTTON, IT SHOWS THE ARRAY OF TAGS THAT IS ASSOCIATED WITH THAT CATEGORY. THEN WHEN YOU CLICK ON THE TAG, IT ADDS THAT TAG TO THE FORM DATA OBJECT AS AN ARRAY OF TAGS.
-          <>
+          <div className="tag-options">
             {Object.keys(field.options).map((key) => (
               <button
+                type="button"
+                className="btn-secondary tag-chip"
                 onClick={(e) => handleFieldChange(field.name, e.target.value)}
                 key={key}
                 value={key}
@@ -261,7 +263,7 @@ function MainDataStep({
                 {key}
               </button>
             ))}
-          </>
+          </div>
         );
       default:
         return null;

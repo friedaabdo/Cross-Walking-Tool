@@ -1,13 +1,48 @@
-
 #root {
-	width: 100%;
-  max-width: 920px;
-	margin: 0 auto;
-	padding: 0 2rem;
-  
+  width: 100%;
+  padding: var(--space-6) var(--space-8) var(--space-8);
 }
 
-/* center nav to the page */
-#nav {
+/* The nav and the page panel share one width, so they read as one card. Most pages use the standard width;
+   the crosswalk (App.jsx adds .is-wide) gets more room for its three columns. */
+.App {
+  --page-width: 856px;
+  width: 100%;
+  max-width: var(--page-width);
   margin: 0 auto;
+}
+
+.App.is-wide {
+  --page-width: 1400px;
+}
+
+/* Ease the nav and panel open (and closed) when moving to or from the crosswalk, instead of jumping. */
+.App {
+  transition: max-width 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .App {
+    transition: none;
+  }
+}
+
+/* The white panel every page sits in, joined to the yellow nav above it. */
+.page-panel {
+  padding: var(--space-6) var(--space-8) var(--space-8);
+  border: 1px solid var(--card-border-color);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--panel-shadow);
+}
+
+@media (max-width: 600px) {
+  #root {
+    padding: var(--space-3);
+  }
+
+  .page-panel {
+    padding: var(--space-4);
+  }
 }

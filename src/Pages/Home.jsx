@@ -7,7 +7,7 @@ function Home() {
 
   return (
     <div id="home-div">
-      <h1>Welcome to the CUNY CPL Evaluation Cross Walking Tool</h1>
+      <h1>CUNY CPL Evaluation Cross Walking Tool</h1>
       <p>
         This tool is designed to help CUNY faculty recognize alignment between
         non-collegiate learning experiences (such as industry credentials and
@@ -34,7 +34,7 @@ function Home() {
 
       <div className="home-actions">
         <Button text="Start New Crosswalk" onClick={() => navigate("/create-learning-experience")} />
-          <Button text = "Use Premade Templates" onClick={() => navigate("/board")} />
+          <Button text = "Use Premade Templates" onClick={() => navigate("/templates")} />
       </div>
     </div>
   );

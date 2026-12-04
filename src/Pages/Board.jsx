@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Template from "../Components/Template.jsx";
+import "./Board.css";
 
 function Board({ setTemplateId }) {
   const [templates, setTemplates] = useState([]);

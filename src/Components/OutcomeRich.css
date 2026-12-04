@@ -1,3 +1,4 @@
+/* Text inside outcome cards: a bold heading (category), the statement, and bullet sub-points. */
 .outcome-rich-content {
     display: flex;
     flex-direction: column;
@@ -5,30 +6,22 @@
     text-align: left;
 }
 
+.outcome-rich-heading {
+    margin-bottom: var(--space-1);
+    color: var(--color-strong-text);
+}
+
 .outcome-rich-statement {
     display: block;
     white-space: pre-wrap;
 }
 
-.outcome-rich-header {
-    display: block;
-    /* margin-bottom: var(--space-2); */
-    font-weight: 700;
-    color: var(--text-primary);
-    white-space: pre-wrap;
-}
-
-/* .outcome-rich-line-group + .outcome-rich-line-group {
-    margin-top: var(--space-2);
-} */
-
 .outcome-rich-bullets {
-   
-    /* padding-left: var(--bullet-indent); */
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-5);
     list-style: disc;
 }
 
 .outcome-rich-bullets li {
     margin: 2px 0;
-    /* padding-left: 2px; */
 }

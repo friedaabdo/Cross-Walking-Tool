@@ -1,24 +1,16 @@
-
-.board {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem 1.25rem 3rem;
-}
-
+/* The template board sits in the shared page panel (App.css). */
 .board h1 {
-  margin: 0 0 1.5rem;
-  font-size: clamp(2rem, 3vw, 2.6rem);
-  color: #1a1d29;
+  margin-bottom: var(--space-6);
 }
 
 .templates-section {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-5);
   align-items: stretch;
 }
 
 .board-error {
-  color: #c1121f;
+  color: var(--error);
   font-weight: 600;
 }
