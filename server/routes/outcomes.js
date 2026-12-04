@@ -19,6 +19,12 @@ const getOutcomeParent = (body = {}) => {
   return { courseId, experienceId };
 };
 
+// Importance level from the + and - buttons: -2 (minor) to 2 (essential). Anything else counts as 0 (normal).
+const normalizeWeight = (value) => {
+  const weight = Number(value);
+  return Number.isInteger(weight) && weight >= -2 && weight <= 2 ? weight : 0;
+};
+
 const normalizeOutcomes = (outcomes) => {
   if (!Array.isArray(outcomes)) {
     return null;
@@ -28,6 +34,7 @@ const normalizeOutcomes = (outcomes) => {
     .map((item, index) => ({
       outcomeText: String(item?.outcomeText ?? item?.text ?? "").trim(),
       category: String(item?.category ?? "").trim(),
+      weight: normalizeWeight(item?.weight),
       index,
     }))
     .filter((item) => item.outcomeText.length > 0);
@@ -86,8 +93,8 @@ export const replaceOutcomesInTransaction = async (connection, { courseId = null
   const newOutcomes = [];
   for (const item of outcomes) {
     const [result] = await connection.execute(
-      `INSERT INTO Outcome (course_id, experience_id, outcome_text, category) VALUES (?, ?, ?, ?)`,
-      [courseId, experienceId, item.outcomeText, item.category || null]
+      `INSERT INTO Outcome (course_id, experience_id, outcome_text, category, weight) VALUES (?, ?, ?, ?, ?)`,
+      [courseId, experienceId, item.outcomeText, item.category || null, normalizeWeight(item.weight)]
     );
     newOutcomes.push({ outcomeId: Number(result.insertId), outcomeText: item.outcomeText });
   }
@@ -109,7 +116,7 @@ export const replaceOutcomesInTransaction = async (connection, { courseId = null
   }
 
   const [rows] = await connection.execute(
-    `SELECT outcome_id AS id, course_id, experience_id, outcome_text, category FROM Outcome WHERE ${parentColumn} = ? ORDER BY outcome_id ASC`,
+    `SELECT outcome_id AS id, course_id, experience_id, outcome_text, category, weight FROM Outcome WHERE ${parentColumn} = ? ORDER BY outcome_id ASC`,
     [parentId]
   );
 
@@ -143,7 +150,7 @@ router.get("/", async (req, res) => {
 
   try {
     const result = await query(
-      `SELECT outcome_id AS outcomeId, course_id AS courseId, experience_id AS experienceId, outcome_text AS outcomeText, category
+      `SELECT outcome_id AS outcomeId, course_id AS courseId, experience_id AS experienceId, outcome_text AS outcomeText, category, weight
        FROM Outcome
        WHERE (? IS NULL OR course_id = ?)
          AND (? IS NULL OR experience_id = ?)

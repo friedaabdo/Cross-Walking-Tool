@@ -1,5 +1,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleXmark } from "@fortawesome/free-solid-svg-icons";
+import WeightControl from "./WeightControl.jsx";
+import { weightClassName } from "../utils/matchScore";
 import { splitOutcomeDisplayParts } from "../utils/outcomeText";
 import "./OutcomeRich.css";
 
@@ -14,12 +16,13 @@ function MatchesList({ matchedIds, matchedLines, matchedOutcomeRows = [], onRemo
         const matchedId = matchedIds[matchedIndex];
         const certIndex = matchedId?.startsWith("cert-") ? matchedId.slice(5) : "";
         const category = certIndex ? matchedOutcomeRows[Number(certIndex)]?.category : "";
+        const weight = certIndex ? matchedOutcomeRows[Number(certIndex)]?.weight : 0;
         const { bullets, heading, statementBody } = splitOutcomeDisplayParts(matchedLine);
 
         return (
           <div
             key={matchedId}
-            className="draggable-card-item crosswalk-match-card"
+            className={`draggable-card-item crosswalk-match-card ${weightClassName(weight)}`}
           >
             <FontAwesomeIcon
               className="close-icon"
@@ -27,6 +30,7 @@ function MatchesList({ matchedIds, matchedLines, matchedOutcomeRows = [], onRemo
               onClick={() => onRemove(matchedId)}
             />
             <div className="outcome-rich-content">
+              <WeightControl weight={weight} />
               {category || heading ? (
                 <div className="outcome-rich-heading">
                   <strong>{category || heading}</strong>

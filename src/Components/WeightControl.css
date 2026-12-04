@@ -1,0 +1,101 @@
+/* ---------- Card border colors by importance (weight -2 to 2) ----------
+   Two classes, so these win over the plain 1px card borders in the other stylesheets whatever order they load in. */
+
+.weighted-card.weight-level--2 {
+  border: 2px solid var(--weight-minor);
+}
+
+.weighted-card.weight-level--1 {
+  border: 2px solid var(--weight-less);
+}
+
+.weighted-card.weight-level-0 {
+  border: 2px solid var(--weight-normal);
+}
+
+.weighted-card.weight-level-1 {
+  border: 2px solid var(--weight-important);
+}
+
+.weighted-card.weight-level-2 {
+  border: 2px solid var(--weight-essential);
+}
+
+/* ---------- + / - buttons on the left side of a review card ---------- */
+
+.weight-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.weight-button {
+  width: 28px;
+  height: 26px;
+  margin: 0; /* overrides the site-wide 20px button margins */
+  padding: 0;
+  border: 1px solid var(--card-border-color);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--cuny-blue);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.weight-button:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+.weight-button:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 2px;
+}
+
+.weight-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- Legend ---------- */
+
+.weight-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+.weight-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weight-legend-swatch {
+  width: 18px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+}
+
+/* Text only for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

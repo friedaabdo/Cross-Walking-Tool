@@ -7,7 +7,7 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-5: 20px;
-  --font-size-card: 0.95rem;
+  --font-size-card: 0.85rem;
   --font-size-small: 0.9rem;
   --card-min-height: 72px;
   --card-collapsed-height: 150px;
@@ -33,6 +33,13 @@
   --umber: #896B25;
 
   --error: #C1121F;
+
+  /* ---------- OUTCOME IMPORTANCE (card border colors, weight -2 to 2) ---------- */
+  --weight-minor: #C1121F;      /* -2 red */
+  --weight-less: #FFB71B;       /* -1 yellow (taxi) */
+  --weight-normal: #A7A8AA;     /*  0 grey */
+  --weight-important: #1F5CFF;  /*  1 blue (azure) */
+  --weight-essential: #2E8540;  /*  2 green */
 
 
 

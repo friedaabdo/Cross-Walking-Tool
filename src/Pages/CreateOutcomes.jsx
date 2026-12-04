@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import MainDatastep from "./MainDataStep.jsx";
 import ParseOutcomesStep from "./ParseOutcomesStep.jsx";
 import ReviewOutcomesStep from "./ReviewOutcomesStep.jsx";
-import { outcomeGroupsToHtml, outcomeRecordsToGroups, parseInputToOutcomeSections } from "../utils/outcomeText";
+import { carryOverWeights, outcomeGroupsToHtml, outcomeRecordsToGroups, parseInputToOutcomeSections } from "../utils/outcomeText";
 
 // The saved learning experience or CUNY course, shaped like the form data the wizard builds while you fill it in.
 const savedRecordToFormData = (isCourse, record, matchId) =>
@@ -80,7 +80,7 @@ function Create_Outcomes({ formProps }) {
 
         setFormData({
           ...savedRecordToFormData(isCourse, record, restoreMatchId),
-          outcomes: parseInputToOutcomeSections(draft),
+          outcomes: carryOverWeights(parseInputToOutcomeSections(draft), outcomeRows),
         });
         setOutcomesDraft(draft);
         setCurrentStep("review-outcomes");
@@ -106,9 +106,10 @@ function Create_Outcomes({ formProps }) {
   const handleParseOutcomes = () => {
     const parsedOutcomes = parseInputToOutcomeSections(outcomesDraft);
 
+    // Parsing again after editing the text keeps the importance already set on outcomes that are still there.
     setFormData((prev) => ({
       ...prev,
-      outcomes: parsedOutcomes,
+      outcomes: carryOverWeights(parsedOutcomes, prev.outcomes ?? []),
     }));
     setCurrentStep("review-outcomes");
     return parsedOutcomes;

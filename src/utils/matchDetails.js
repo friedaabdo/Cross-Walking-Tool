@@ -12,7 +12,6 @@ export const loadMatchState = async (matchId, courseOutcomeRows, experienceOutco
 
   const matchesByRow = {};
   const notesByRow = {};
-  const draggedOnceById = {};
 
   (await response.json()).forEach((detail) => {
     const courseRowIndex = courseOutcomeRows.findIndex(
@@ -36,11 +35,10 @@ export const loadMatchState = async (matchId, courseOutcomeRows, experienceOutco
       const matchedId = `cert-${experienceRowIndex}`;
 
       matchesByRow[rowId] = [...(matchesByRow[rowId] ?? []), matchedId];
-      draggedOnceById[matchedId] = true;
     }
   });
 
-  return { matchesByRow, notesByRow, draggedOnceById };
+  return { matchesByRow, notesByRow };
 };
 
 export const saveMatchState = async (

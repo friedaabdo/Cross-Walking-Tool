@@ -1,11 +1,14 @@
 import DroppableArea from "./DroppableArea.jsx";
 import MatchesList from "./MatchesList.jsx";
+import WeightControl from "./WeightControl.jsx";
+import { weightClassName } from "../utils/matchScore";
 import { splitOutcomeDisplayParts } from "../utils/outcomeText";
 import "./OutcomeRich.css";
 
 function CrosswalkRow({
   line,
   category,
+  weight,
   matchedIds,
   matchedLines,
   matchedOutcomeRows,
@@ -18,7 +21,8 @@ function CrosswalkRow({
 
   return (
     <>
-      <div className="outcome-card-item crosswalk-syll-card outcome-rich-content">
+      <div className={`outcome-card-item crosswalk-syll-card outcome-rich-content ${weightClassName(weight)}`}>
+        <WeightControl weight={weight} />
         {category || heading ? (
           <div className="outcome-rich-heading">
             <strong>{category || heading}</strong>

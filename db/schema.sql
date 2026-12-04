@@ -63,6 +63,9 @@ CREATE TABLE Outcome (
     experience_id INT,
     outcome_text TEXT NOT NULL,
     category VARCHAR(100),
+    -- Importance level set with the + and - buttons: -2 minor, -1 less important, 0 normal, 1 important, 2 essential.
+    -- The match score uses 2^weight (0.25, 0.5, 1, 2, 4); see src/utils/matchScore.js. The API keeps it within -2..2.
+    weight TINYINT NOT NULL DEFAULT 0,
     matched BOOLEAN DEFAULT FALSE,
     FOREIGN KEY (course_id) REFERENCES CUNY_Course(course_id),
     FOREIGN KEY (experience_id) REFERENCES Learning_Experience(experience_id) ON DELETE CASCADE

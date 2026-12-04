@@ -8,6 +8,9 @@ import { normalizeToArray } from "../utils/collections";
 import { saveMatchState } from "../utils/matchDetails";
 import { normalizeExternalUrl, openDataUrlInNewTab } from "../utils/links";
 import Button from "../Components/Button.jsx";
+import MatchProgress from "../Components/MatchProgress.jsx";
+import { WeightLegend } from "../Components/WeightControl.jsx";
+import { computeMatchScore } from "../utils/matchScore";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFile, faLink } from "@fortawesome/free-solid-svg-icons";
 
@@ -25,8 +28,6 @@ function CrossWalk({
   setMatchesByRow,
   notesByRow,
   setNotesByRow,
-  draggedOnceById,
-  setDraggedOnceById,
   matchId,
   onBack,
 }) {
@@ -35,6 +36,23 @@ function CrossWalk({
   const resolvedLearningExperienceLink = normalizeExternalUrl(learningExperienceLink);
   const hasSyllabusFile = Boolean(syllabusFileUrl);
   const getMatchesForRow = (rowId) => normalizeToArray(matchesByRow[rowId]);
+  const { score } = computeMatchScore({ courseRows: syllOutcomeRows, certRows: certOutcomeRows, matchesByRow });
+  // A learning experience card is blue while it is used in at least one Matches box, and white again once its last match is removed.
+  const usedCertIds = new Set(Object.values(matchesByRow).flatMap(normalizeToArray));
+
+  // The learning experience row is a sticky panel that covers the top of the matches grid. The drag library picks the drop
+  // target by position, not by what is visible, so letting go inside the panel would otherwise add a match to the hidden
+  // Matches box underneath it.
+  const isPointerOverCertPanel = (operation) => {
+    const point = operation?.position?.current;
+    const panel = document.getElementById("horizontal-div");
+    if (!point || !panel) {
+      return false;
+    }
+
+    const rect = panel.getBoundingClientRect();
+    return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+  };
 
   const handleDragEnd = (event) => {
     if (event.canceled) {
@@ -44,17 +62,7 @@ function CrossWalk({
     const draggedId = event.operation?.source?.id;
     const dropId = event.operation?.target?.id;
 
-    if (draggedId?.startsWith("cert-")) {
-      setDraggedOnceById((previous) => {
-        if (previous[draggedId]) {
-          return previous;
-        }
-
-        return { ...previous, [draggedId]: true };
-      });
-    }
-
-    if (!draggedId || !dropId) {
+    if (!draggedId || !dropId || isPointerOverCertPanel(event.operation)) {
       return;
     }
 
@@ -158,6 +166,8 @@ function CrossWalk({
       <p>This is a brand-new tool, still in development! We appreciate you checking it out, and we welcome your comments to help us improve. If you want to leave any feedback or report any bugs, please click <a href="https://docs.google.com/forms/d/e/1FAIpQLSdh2duwP_A12Wl-CFYIq1GqYRRUTbv9UeBTVfYXu8bBEScf5Q/viewform?usp=dialog" target="_blank" rel="noreferrer">here</a> and fill out the form. Thank you!</p>
       <div id="crosswalk-div">
         <div id="horizontal-div">
+        <MatchProgress score={score} />
+        <WeightLegend />
         <div className="crosswalk-heading-row">
           <h2>{leTitle || "Learning Experience"} Outcomes</h2>
           
@@ -178,9 +188,7 @@ function CrossWalk({
         <div id="crosswalk-cert-div" onWheelCapture={handleCertWheel}>
           {certLines.map((line, index) => {
             const certId = `cert-${index}`;
-            const draggedClass = draggedOnceById[certId]
-              ? "crosswalk-cert-card-dragged"
-              : "";
+            const draggedClass = usedCertIds.has(certId) ? "crosswalk-cert-card-dragged" : "";
 
             return (
               <DraggableCard
@@ -189,6 +197,7 @@ function CrossWalk({
                 className={`crosswalk-cert-card ${draggedClass}`}
                 line={line}
                 category={certOutcomeRows[index]?.category}
+                weight={certOutcomeRows[index]?.weight}
               />
             );
           })}
@@ -234,6 +243,7 @@ function CrossWalk({
               key={rowId}
               line={line}
               category={syllOutcomeRows[index]?.category}
+              weight={syllOutcomeRows[index]?.weight}
               matchedIds={matchedIds}
               matchedLines={matchedLines}
               matchedOutcomeRows={certOutcomeRows}

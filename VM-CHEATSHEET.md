@@ -118,6 +118,22 @@ const mysql = require("mysql2/promise");
 })().catch((e) => console.log("error:", e.message));'
 ```
 
+Needed for outcome importance weights (the + and - buttons and the weighted match bar). Do this **before** restarting
+the API on code that saves weights. It is safe to run twice, and it is instant (no table rebuild):
+```bash
+node -e '
+require("dotenv").config();
+const mysql = require("mysql2/promise");
+(async () => {
+  const c = await mysql.createConnection(process.env.DATABASE_URL);
+  try {
+    const has = (await c.query("SHOW COLUMNS FROM Outcome LIKE \"weight\""))[0].length > 0;
+    if (!has) await c.query("ALTER TABLE Outcome ADD COLUMN weight TINYINT NOT NULL DEFAULT 0 AFTER category, ALGORITHM=INSTANT");
+    console.log("weight column:", has ? "already there" : "added");
+  } finally { await c.end(); }
+})().catch((e) => console.log("error:", e.message));'
+```
+
 ---
 
 ## 7. If something breaks
@@ -130,6 +146,7 @@ const mysql = require("mysql2/promise");
 | `git pull` says local changes would be overwritten | the VM has local edits | `git stash`, `git pull`, `git stash pop`. For `package-lock.json` only: `git checkout -- package-lock.json` |
 | Terminal stuck on `(END)` | git pager | press `q` (or use `git --no-pager ...`) |
 | "Data too long" saving a course | column still `TEXT` | section 6 |
+| "Failed to save outcomes" / "Unknown column 'weight'" in the log | `Outcome.weight` column missing | section 6 (weights) |
 | API won't start after a pull | missing package or a syntax error | `npm install`, then read `api.log` or `pm2 logs` |
 
 Useful checks:

@@ -114,3 +114,41 @@
     font-size: 0.8rem;
     text-decoration: underline;
 }
+
+/* Review step: each outcome is a card. Its border color shows importance (see WeightControl.css);
+   the + and - buttons sit on the left. */
+.card-container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.outcome-card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    box-sizing: border-box;
+}
+
+.outcome-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.outcome-card .outcome-header {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--indigo);
+}
+
+.outcome-card .outcome-text {
+    margin: 0;
+}
+
+.outcome-card .outcome-bullet-list {
+    margin: 2px 0 0;
+    padding-left: 1.25rem;
+}

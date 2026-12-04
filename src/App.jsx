@@ -121,7 +121,6 @@ function CrossWalkRoute() {
   const [experienceOutcomeRows, setExperienceOutcomeRows] = useState([])
   const [matchesByRow, setMatchesByRow] = useState({})
   const [notesByRow, setNotesByRow] = useState({})
-  const [draggedOnceById, setDraggedOnceById] = useState({})
   const [loadedDetails, setLoadedDetails] = useState(null)
   const queryParams = new URLSearchParams(window.location.search)
   const crosswalkCourseId = queryParams.get('courseId')
@@ -229,7 +228,6 @@ function CrossWalkRoute() {
 
         setMatchesByRow(matchState.matchesByRow)
         setNotesByRow(matchState.notesByRow)
-        setDraggedOnceById(matchState.draggedOnceById)
       } catch (error) {
         if (!cancelled) {
           console.error("Failed to load match details:", error)
@@ -239,7 +237,6 @@ function CrossWalkRoute() {
 
     setMatchesByRow({})
     setNotesByRow({})
-    setDraggedOnceById({})
     loadMatchDetails()
 
     return () => {
@@ -280,8 +277,6 @@ function CrossWalkRoute() {
       setMatchesByRow={setMatchesByRow}
       notesByRow={notesByRow}
       setNotesByRow={setNotesByRow}
-      draggedOnceById={draggedOnceById}
-      setDraggedOnceById={setDraggedOnceById}
     />
   )
 }

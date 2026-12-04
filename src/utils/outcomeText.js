@@ -1,3 +1,5 @@
+import { clampWeight } from "./matchScore";
+
 export const splitOutcomeText = (text) => {
   const segments = String(text ?? "")
     .split("\n")
@@ -23,11 +25,13 @@ export const splitOutcomeDisplayParts = (text) => {
   };
 };
 
+// Each section is one outcome card on the review step; its weight (set with the + and - buttons) goes to the outcome(s) it becomes.
 export const buildOutcomeRecords = (sections) => {
   const records = [];
 
   (sections || []).forEach((section) => {
     const header = String(section?.header ?? "").trim();
+    const weight = clampWeight(section?.weight ?? 0);
     const lines = Array.isArray(section?.lines)
       ? section.lines
       : section?.line
@@ -51,6 +55,7 @@ export const buildOutcomeRecords = (sections) => {
           headerRecord = {
             outcomeText: line,
             category: header || null,
+            weight,
           };
           records.push(headerRecord);
         }
@@ -60,12 +65,29 @@ export const buildOutcomeRecords = (sections) => {
       currentRecord = {
         outcomeText: line,
         category: header || null,
+        weight,
       };
       records.push(currentRecord);
     });
   });
 
   return records;
+};
+
+const firstLineKey = (text) => String(text ?? "").split("\n")[0].trim().toLowerCase();
+
+// Re-parsing the outcomes text creates new sections, so carry each weight over to the new section with the same first line.
+// previous is a list of sections ({ lines, weight }) or saved outcome rows ({ outcomeText, weight }).
+export const carryOverWeights = (sections, previous = []) => {
+  const weightByKey = new Map();
+  previous.forEach((item) => {
+    const key = firstLineKey(item?.outcomeText ?? item?.lines?.[0]);
+    if (key && !weightByKey.has(key)) {
+      weightByKey.set(key, clampWeight(item?.weight ?? 0));
+    }
+  });
+
+  return sections.map((section) => ({ ...section, weight: weightByKey.get(firstLineKey(section?.lines?.[0])) ?? 0 }));
 };
 
 const getHeaderTextFromNode = (node) => {

@@ -71,9 +71,53 @@
     cursor: grabbing;
 }
 
+/* Already matched: the card turns light blue. Only the background changes, because the border color shows importance. */
 .draggable-card-item.crosswalk-cert-card-dragged {
     --card-bg-rgb: 222, 235, 255;
     --card-bg-alpha: 1;
-    border-color: #9db8eb;
-    
+}
+
+/* Expand button in the top-right corner of a card whose text doesn't fit. It is a sibling of the card (so it never
+   starts a drag) and sits above it, including above the expanded card. */
+.card-expand-button {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 130;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0; /* overrides the site-wide 20px button margins */
+    padding: 0;
+    border: 1px solid var(--card-border-color);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    color: var(--cuny-blue);
+    font-size: 0.75rem;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(24, 39, 75, 0.12);
+}
+
+.card-expand-button:hover {
+    background: var(--color-primary-soft);
+}
+
+.card-expand-button:focus-visible {
+    outline: 2px solid var(--azure);
+    outline-offset: 2px;
+}
+
+/* While expanded the card is position: fixed; keep the button on top of it at the same corner. */
+.card-expand-button.is-expanded {
+    position: fixed;
+    top: calc(var(--expanded-top) + 6px);
+    left: calc(var(--expanded-left) + var(--expanded-width) - 32px);
+    right: auto;
+}
+
+/* Leave room so the button doesn't cover the card's first line. */
+.draggable-card-has-overflow .draggable-card-content {
+    padding-right: 26px;
 }

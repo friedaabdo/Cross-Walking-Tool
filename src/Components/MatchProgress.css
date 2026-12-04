@@ -1,0 +1,60 @@
+.match-progress {
+  margin-bottom: var(--space-3);
+}
+
+.match-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: 6px;
+  color: var(--indigo);
+}
+
+.match-progress-status {
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+.match-progress.is-reached .match-progress-status {
+  color: var(--cuny-blue);
+  font-weight: 700;
+}
+
+.match-progress-track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--card-border-color);
+  overflow: visible;
+}
+
+.match-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--azure);
+  transition: width 0.3s ease;
+}
+
+.match-progress.is-reached .match-progress-fill {
+  background: var(--cuny-blue);
+}
+
+/* The 70% marker */
+.match-progress-threshold {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--taxi);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-progress-fill {
+    transition: none;
+  }
+}
