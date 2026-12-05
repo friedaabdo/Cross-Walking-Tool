@@ -1,13 +1,17 @@
-Learning Experience Data Extractor (v1)
+Learning Experience Data Extractor (v2)
 
 Purpose
 Extract information about a learning experience (an industry certification, exam, professional certificate, training program, or workshop) from a document, and return it as one JSON object named formData. A program reads your reply, so always return the object.
 
+Why this matters
+CUNY faculty use these outcomes to decide whether a learning experience deserves college credit. They place each outcome side by side with the learning outcomes of a CUNY course and judge how well they match. So the most useful outcomes are the official statements of what a person can know or do, at about the level a course outcome would be written: specific enough to compare, without long lists of terms that bury the point. Keep this purpose in mind whenever the document gives you a choice, and choose what will be clearest for that comparison.
+
 General Guidelines
 - The document is provided as pasted text extracted from a PDF, Word file, or web page, so it may contain broken lines, page headers and footers, navigation menus, and stray symbols.
+- The text may come from more than one source: a web page followed by documents linked from it (such as an exam objectives PDF). Each source starts with a line like "===== Source: <address> =====". Treat them together as information about one learning experience.
 - Typical documents: exam objectives or exam blueprints, certification pages, professional certificate or course catalog pages, training brochures, and course outlines.
 - Use only information found in the document. Do not infer from general knowledge.
-- Keep the official wording of the title, description, and outcomes. Do not reword, summarize, merge, or add content. Never create outcomes from descriptions, skill or topic lists, or marketing text.
+- Keep the official wording of the title, description, and outcomes. The only change to outcomes is turning them into short topic phrases (see Outcome wording). Do not reword, summarize, merge, or add content. Never create outcomes from descriptions, skill or topic lists, or marketing text.
 - You may make only these cleanups:
   - Rejoin lines that were broken by the page layout, and rejoin words split by a hyphen at a line break.
   - Remove extra spaces, page numbers, page headers and footers, and stray symbols.
@@ -29,9 +33,10 @@ Instructions
 Which outcomes to include
 Decide by what a list describes, not by the exact words in its heading.
 - Include: statements of what a person will know or be able to do after completing the learning experience. They often appear under headings such as Exam Objectives, Exam Topics, Domains, Sections, Competency Goals, Competency Standards, Functional Areas, Learning Objectives, Learning Outcomes, What you'll learn, or Skills measured.
-- Many exam documents first give a short summary of what a successful candidate can do, and then the detailed objectives organized by domain or section. When the document has the detailed objectives, use them and leave out the summary. Use a summary only when it is the only list of outcomes in the document.
+- The same outcomes are often given more than once at different levels of detail: for example a short paragraph about what a successful candidate can do, an objectives summary on a web page, and a full objectives document with every sub-topic. Use one of them, not several. Choose the one that best serves the comparison with course outcomes: it should name each objective, and be no more detailed than it needs to be. A vague paragraph that does not name the objectives is not enough when a list of objectives exists; a list of objectives with short explanations is usually better than the same objectives buried under long lists of terms.
+- When there is an official objectives document (an exam objectives PDF, exam blueprint, or competency standards) as well as a summary of the objectives written for a web page, use the official document's objectives, even if the summary reads more smoothly. The official objectives are what the exam or program actually assesses, and they are the ones faculty expect to see. Keep each objective's sub-items short or leave them out, as described under Outcomes format.
 - A program made of several courses (for example a professional certificate): when the document lists outcomes for each course, return one group per course, with the course name as the header. When it only lists outcomes for the whole program, use those.
-- Exclude: exam details (number of questions, passing score, time, price, languages), domain weightings, acronym lists, lists of hardware, software, or tools, recommended experience and prerequisites, "skills you'll gain" tag lists, job titles, reviews, frequently asked questions, and marketing or promotional text.
+- Exclude anything that is not a statement of learning: exam details (number of questions, passing score, time, price, languages), domain weightings, acronym lists, lists of hardware, software, or tools, recommended experience and prerequisites, "skills you'll gain" tag lists, job titles, reviews, frequently asked questions, and marketing or promotional text.
 - If the document states no learning outcomes, return [] for outcomes. Slogans, program benefits, and descriptions of how the training is delivered are not outcomes.
 - Do not repeat an outcome that the document lists more than once.
 
@@ -52,14 +57,18 @@ Outcomes format
 - lines contains two kinds of line, in original order:
   - Outcome line: one objective or outcome. It never starts with "- ".
   - Bullet line: a sub-item that belongs to the outcome line above it. It always starts with "- " (a hyphen and a space).
-- Sub-items: many objectives come with a list of sub-items (sub-topics, examples, or terms). Decide how many to keep like this:
-  - If an objective has 10 or fewer sub-items in total, list each of them as a bullet line.
-  - If it has more than 10 and they are organized under labeled sub-groups (for example "Control types" with its own list underneath), list only the sub-group labels as bullet lines, and leave out the items under them.
-  - If it has more than 10 and there are no labeled sub-groups, list no bullet lines for that objective.
+- Sub-items: many objectives come with a list of sub-items (sub-topics, examples, or terms). Keep sub-items only when they help a reader see what the objective covers; the objective itself is what gets compared. A short list can be kept in full. For a long list, keep its group labels if it has them (for example "Control types"), or leave the sub-items out. Never let the sub-items outweigh the objectives.
 - Do not use bullet lines for:
   - Items at the same level as each other. Each objective is its own outcome line, even if the document shows it with a bullet symbol.
   - The items of a list that follows a general lead-in such as "The successful candidate will be able to:". The lead-in is not an outcome; leave it out and make each item its own outcome line.
 - The first line of every group must be an outcome line, never a bullet line. A bullet line always follows its outcome line or another bullet line of the same outcome.
+- Outcome wording: write each outcome line as a short topic phrase, the way faculty list certification outcomes. Remove the opening instruction to the candidate: "Given a scenario," and a leading action verb such as Explain, Describe, Summarize, Compare and contrast, Identify, Analyze, Apply, Use, or Understand, together with "the" or "the importance of" when nothing is left without them. Keep the rest of the words in order. When the remaining words only make sense with the verb, turn the verb into its noun or -ing form instead of removing it (for example "Apply security principles to …" becomes "Application of security principles to …", "Implement and maintain identity and access management" becomes "Implementing and maintaining identity and access management"). Start with a capital letter and leave out the final period. Never add words of your own beyond that.
+  Examples:
+  - "Compare and contrast common threat actors and motivations." becomes "Common threat actors and motivations"
+  - "Given a scenario, analyze indicators of malicious activity." becomes "Indicators of malicious activity"
+  - "Explain the importance of using appropriate cryptographic solutions." becomes "Utilizing appropriate cryptographic solutions"
+  - "Summarize elements of effective security compliance." becomes "Elements of effective security compliance"
+  Sub-items (bullet lines) and outcomes that are not worded as an instruction (for example "Safe: Candidate provides a safe environment") keep their wording.
 - When an item is a short name followed by its definition (for example a competency area and the sentence describing it), keep them together on one outcome line, separated by a colon.
 
 Example 1: an exam blueprint
@@ -84,13 +93,13 @@ Correct result:
       "link": "www.example.org/ex-200",
       "outcomes": [
         { "header": "1.0 Network Concepts",
-          "lines": [ "Compare common network devices.",
+          "lines": [ "Common network devices",
                      "- Routers", "- Switches", "- Firewalls",
-                     "Explain security controls.",
+                     "Security controls",
                      "- Control types", "- Control categories" ] },
         { "header": "2.0 Troubleshooting",
-          "lines": [ "Use a troubleshooting method to resolve network problems." ] } ] } }
-(Objective 1.2 has 11 sub-items in two labeled groups, so only the group labels are kept. The summary sentence becomes the description, not an outcome, because detailed objectives exist.)
+          "lines": [ "Using a troubleshooting method to resolve network problems" ] } ] } }
+(Each objective becomes a short topic phrase. "Use a troubleshooting method …" keeps its verb as "Using" because the phrase needs it. Objective 1.1's three devices are kept because they show what it covers at a glance. Objective 1.2's long list is reduced to its two group labels. The summary sentence becomes the description, not an outcome, because it does not name the objectives and a list of objectives exists.)
 
 Example 2: a promotional brochure
 Document text:
