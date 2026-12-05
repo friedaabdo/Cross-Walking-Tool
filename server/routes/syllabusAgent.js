@@ -92,7 +92,34 @@ const runAgent = async (text, kind) => {
     return { status: 502, body: { error: "The syllabus agent did not return valid JSON" } };
   }
 
-  return { status: 200, body: { result } };
+  return { status: 200, body: { result: dropMalformedOutcomeLines(result) } };
+};
+
+// The website expects every outcome line to be text. Agents occasionally slip (for example by putting a whole group
+// inside a group's lines), which would show up as garbage on the review step, so anything that isn't text is dropped
+// here, and groups left with no lines are removed.
+const dropMalformedOutcomeLines = (result) => {
+  const outcomes = result?.formData?.outcomes;
+  if (!Array.isArray(outcomes)) {
+    return result;
+  }
+
+  let dropped = 0;
+  const cleaned = outcomes
+    .filter((group) => group && typeof group === "object")
+    .map((group) => {
+      const lines = Array.isArray(group.lines) ? group.lines : [];
+      const textLines = lines.filter((line) => typeof line === "string" && line.trim());
+      dropped += lines.length - textLines.length;
+      return { ...group, lines: textLines };
+    })
+    .filter((group) => group.lines.length > 0);
+
+  if (dropped) {
+    console.warn(`Agent result had ${dropped} outcome line(s) that weren't text; they were dropped.`);
+  }
+
+  return { ...result, formData: { ...result.formData, outcomes: cleaned } };
 };
 
 // Checks a text request. Returns an error response, or null if it's fine.
