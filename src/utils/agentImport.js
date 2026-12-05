@@ -29,6 +29,13 @@ export const fetchDepartments = (campusId) => {
   return departmentRequests.get(campusId);
 };
 
+// Called after a course is saved with a new department, so the next dropdown includes it.
+export const forgetDepartments = (campusId) => {
+  // The id may have been cached as a number (from the import) or a string (from the dropdown).
+  departmentRequests.delete(Number(campusId));
+  departmentRequests.delete(String(campusId));
+};
+
 // The school list uses the names people commonly say ("City Tech", "Manhattan Community College"), but syllabi often
 // use official names or abbreviations. Word matching alone gets some of these wrong: "New York City College of
 // Technology" shares only "city" with "City College". Each entry maps the other names a school goes by to its name in
@@ -59,6 +66,18 @@ const matchSchool = (campuses, campusName) => {
   return matchByName(campuses, (item) => item.school_name, name);
 };
 
+// Department names in the list are plain ("Computer Science"), but syllabi say "Department of Biological Sciences" or
+// "Computer Systems Technology Department". The extra words are trimmed so a new department matches the list's style,
+// and so two syllabi that word it differently end up with the same department.
+const tidyDepartmentName = (name) => {
+  const tidy = String(name)
+    .replace(/\s+/g, " ")
+    .replace(/^(the\s+)?(department|dept\.?)\s+(of|for)\s+/i, "")
+    .replace(/\s+(department|dept\.?)$/i, "")
+    .trim();
+  return tidy || String(name).trim();
+};
+
 // Turns an agent result into form values: { updates, outcomesDraft }. updates holds only the fields the agent filled in,
 // plus campus and department when their names match the lists. keepLink leaves the URL field out (when the user typed the
 // URL that was read).
@@ -79,6 +98,9 @@ export const agentResultToUpdates = async (agentResult, { keepLink = false } = {
       const department = matchByName(await fetchDepartments(campus.school_id), (item) => item.department_name, departmentName);
       if (department) {
         updates.department = { id: department.department_id, name: department.department_name };
+      } else if (departmentName) {
+        // Not in the list yet: shown as "(new)" on the inputs page and added to the list when the course is saved.
+        updates.department = { id: null, name: tidyDepartmentName(departmentName) };
       }
     }
   }

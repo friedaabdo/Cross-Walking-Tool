@@ -3,6 +3,40 @@ import { pool, query } from "../db.js";
 
 const router = Router();
 
+// Works out which department a course is saved under: { id, name }, or null for none.
+// departmentId is a department picked from the list. newDepartment ({ name, schoolId }) is one read from a syllabus that
+// wasn't in the list: it's added to that school's departments, unless a department with the same name (ignoring capitals
+// and extra spaces) is already there, for example because the same syllabus was saved before.
+// Runs on the course's own connection, so if saving the course fails, the new department is undone with it.
+const resolveDepartment = async (connection, departmentId, newDepartment) => {
+  if (departmentId) {
+    return { id: departmentId, name: null };
+  }
+
+  const name = String(newDepartment?.name ?? "").replace(/\s+/g, " ").trim().slice(0, 255);
+  const schoolId = Number(newDepartment?.schoolId);
+  if (!name || !Number.isInteger(schoolId) || schoolId <= 0) {
+    return null;
+  }
+
+  const [existing] = await connection.execute(
+    `SELECT department_id, department_name FROM Department
+     WHERE school_id = ? AND LOWER(TRIM(department_name)) = LOWER(?)
+     LIMIT 1`,
+    [schoolId, name]
+  );
+  if (existing.length) {
+    return { id: existing[0].department_id, name: existing[0].department_name };
+  }
+
+  const [inserted] = await connection.execute(
+    `INSERT INTO Department (school_id, department_name) VALUES (?, ?)`,
+    [schoolId, name]
+  );
+  console.log(`Added department "${name}" to school ${schoolId}.`);
+  return { id: Number(inserted.insertId), name };
+};
+
 router.get("/", async (_req, res) => {
   try {
     const result = await query(
@@ -48,6 +82,7 @@ router.post("/", async (req, res) => {
     syllabusFileName = "",
     syllabusFileUrl = "",
     departmentId = null,
+    newDepartment = null,
     userId = null,
     courseCode = "",
     experienceId = null,
@@ -66,11 +101,13 @@ router.post("/", async (req, res) => {
   try {
     await connection.beginTransaction();
 
+    const department = await resolveDepartment(connection, departmentId, newDepartment);
+
     const [courseResult] = await connection.execute(
       `INSERT INTO CUNY_Course (department_id, user_id, course_code, title, description, syllabus_file_names, syllabus_file_url)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
-        departmentId,
+        department?.id ?? null,
         userId,
         String(courseCode ?? "").trim() || "",
         String(title).trim(),
@@ -97,7 +134,8 @@ router.post("/", async (req, res) => {
     return res.status(201).json({
       courseId,
       matchId,
-      department_id: departmentId,
+      department_id: department?.id ?? null,
+      department_name: department?.name ?? null,
       user_id: userId,
       course_code: String(courseCode ?? "").trim() || "",
       title: String(title).trim(),
@@ -122,6 +160,7 @@ router.put("/:courseId", async (req, res) => {
     syllabusFileName = "",
     syllabusFileUrl = "",
     departmentId = null,
+    newDepartment = null,
     userId = null,
     courseCode = "",
   } = req.body ?? {};
@@ -134,13 +173,19 @@ router.put("/:courseId", async (req, res) => {
     return res.status(400).json({ error: "courseCode is required" });
   }
 
+  const connection = await pool.getConnection();
+
   try {
-    await query(
+    await connection.beginTransaction();
+
+    const department = await resolveDepartment(connection, departmentId, newDepartment);
+
+    await connection.execute(
       `UPDATE CUNY_Course
        SET department_id = ?, user_id = ?, course_code = ?, title = ?, description = ?, syllabus_file_names = ?, syllabus_file_url = ?
        WHERE course_id = ?`,
       [
-        departmentId,
+        department?.id ?? null,
         userId,
         String(courseCode).trim(),
         String(title).trim(),
@@ -151,9 +196,12 @@ router.put("/:courseId", async (req, res) => {
       ]
     );
 
+    await connection.commit();
+
     return res.json({
       courseId: Number(courseId),
-      department_id: departmentId,
+      department_id: department?.id ?? null,
+      department_name: department?.name ?? null,
       user_id: userId,
       course_code: String(courseCode).trim(),
       title: String(title).trim(),
@@ -163,8 +211,11 @@ router.put("/:courseId", async (req, res) => {
       message: "CUNY course updated successfully",
     });
   } catch (err) {
-    console.error(err);
+    await connection.rollback();
+    console.error("Failed to update CUNY course:", err);
     return res.status(500).json({ error: "Failed to update CUNY course" });
+  } finally {
+    connection.release();
   }
 });
 

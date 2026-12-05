@@ -5,6 +5,7 @@ import axios from 'axios'
 
 import Nav from './Components/Nav.jsx'
 import CreateOutcomes from './Pages/CreateOutcomes.jsx'
+import { forgetDepartments } from './utils/agentImport'
 import { loadMatchState } from './utils/matchDetails'
 import { buildOutcomeRecords } from './utils/outcomeText'
 const CrossWalk = lazy(() => import('./Pages/CrossWalk.jsx'))
@@ -53,6 +54,11 @@ const createCunyCourse = async (formData = {}) => {
     title,
     description: String(formData.description ?? ''),
     departmentId: formData.department?.id ?? null,
+    // A department read from the syllabus that isn't in the list; the server adds it (or finds it, if it was added since).
+    newDepartment:
+      formData.department && formData.department.id == null && formData.department.name && formData.campus?.id
+        ? { name: formData.department.name, schoolId: formData.campus.id }
+        : null,
     userId: null,
     courseCode,
     syllabusFileName: String(formData.syllabusFileName ?? ''),
@@ -64,7 +70,15 @@ const createCunyCourse = async (formData = {}) => {
   const response = courseId
     ? await axios.put(`/api/cuny-courses/${courseId}`, payload)
     : await axios.post('/api/cuny-courses', payload)
-  return response.data
+  const saved = response.data
+
+  // The new department now has an id: put it in the form (so saving again doesn't look it up again) and reload the
+  // department list next time it's needed.
+  if (payload.newDepartment && saved?.department_id) {
+    forgetDepartments(payload.newDepartment.schoolId)
+    return { ...saved, department: { id: saved.department_id, name: saved.department_name } }
+  }
+  return saved
 }
 
 const submitOutcomes = async (formData = {}) => {

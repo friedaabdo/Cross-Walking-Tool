@@ -4,6 +4,9 @@ import InputLine from "../Components/InputLine.jsx";
 import { fetchDepartments } from "../utils/agentImport";
 import "./CreateWizard.css";
 
+// Value of the dropdown choice for a department that will be added on save.
+const NEW_OPTION = "__new__";
+
 // The inputs page. Uploading a document or reading a link happens on the step before it (ImportStep).
 function MainDataStep({
   formData,
@@ -85,10 +88,13 @@ function MainDataStep({
       (campus) => String(campus.school_id) === String(selectedCampus),
     )?.school_name;
 
-    handleFieldChange("campus", {
-      id: selectedCampus,
-      name: campusName,
-    });
+    setFormData((prev) => ({
+      ...prev,
+      campus: { id: selectedCampus, name: campusName },
+      // A listed department belongs to the old campus, so it's cleared. A new one (read from the syllabus) is kept:
+      // changing the campus usually corrects the school, not the department.
+      department: prev.department && prev.department.id == null ? prev.department : null,
+    }));
   };
 
   const handleCampusChange = (event) => applyCampus(event.target.value);
@@ -212,12 +218,18 @@ function MainDataStep({
 
         const bodyName = field.body_name;
         const bodyId = field.body_id;
+        // A department read from the syllabus that isn't in the list yet; it's added when the course is saved.
+        const current = formData?.[field.name];
+        const newEntry = field.name === "department" && current && current.id == null && current.name ? current : null;
 
         return (
           <select
-            value={formData?.[field.name]?.id ?? ""}
+            value={newEntry ? NEW_OPTION : (current?.id ?? "")}
             onChange={(event) => {
               const selectedValue = event.target.value;
+              if (selectedValue === NEW_OPTION) {
+                return;
+              }
               const selectedOption = (field.options || []).find(
                 (option) => String(option[bodyId]) === String(selectedValue),
               );
@@ -240,6 +252,7 @@ function MainDataStep({
             }}
           >
             <option value="">{field.label}</option>
+            {newEntry ? <option value={NEW_OPTION}>{newEntry.name} (new)</option> : null}
             {(field.options || []).map((option) => (
               <option key={option[bodyId]} value={option[bodyId]}>
                 {option[bodyName]}
