@@ -1,11 +1,12 @@
 import "./View_equiv.css";
 import React, { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 
 function View_equiv() {
   const { experienceId } = useParams();
+  const navigate = useNavigate();
   const [equivalencies, setEquivalencies] = useState([]);
   const [learningExperience, setLearningExperience] = useState(null);
   const [courses, setCourses] = useState({});
@@ -145,6 +146,16 @@ function View_equiv() {
       </p></>
       
       <p>{learningExperience?.description}</p>
+
+      {/* Same as the "Add Possible Equivalencies" button on the template cards: opens the course form with this
+          learning experience attached, then continues to the crosswalk. */}
+      <button
+        type="button"
+        className="add-equivalency-button"
+        onClick={() => navigate("/create-equivalency", { state: { templateId: experienceId } })}
+      >
+        Add Possible Equivalencies
+      </button>
       <h2>Possible Equivalencies</h2>
       {equivalencies.length === 0 && <p>No equivalencies found for this learning experience.</p>}
      
