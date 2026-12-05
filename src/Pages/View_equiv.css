@@ -23,6 +23,13 @@
   font-size: var(--text-sm);
 }
 
+/* Course code and college, between the title and the description. */
+.equivalency-card .equivalency-subheading {
+  margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 /* Centered under the description, like the headings around it, with room before the list. */
 .add-equivalency-button {
   display: block;

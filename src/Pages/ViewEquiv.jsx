@@ -163,13 +163,17 @@ function View_equiv() {
         const course = courses[eq.courseId];
         if (!course) return <div key={eq.courseId}>Loading course...</div>;
 
+        // e.g. "CSC 101 · Baruch College"; leaves out whichever part is missing.
+        const subheading = [course.courseCode, course.school_name].filter(Boolean).join(" · ");
+
         return (
           <div key={course.courseId} className="equivalency-card">
             <Link to={buildCrosswalkPath(eq.courseId, eq.matchId)}>
               <h4>{course.title}</h4>
             </Link>
+            {subheading ? <p className="equivalency-subheading">{subheading}</p> : null}
             <p>{course.description}</p>
-            <p>{course.user ? `Created by: ${course.user}` : 'Created by: Unknown'}</p>
+            {/* <p>{course.user ? `Created by: ${course.user}` : 'Created by: Unknown'}</p> */}
           </div>
         );
       })}

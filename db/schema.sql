@@ -6,14 +6,14 @@ USE cross_walking_tool;
 CREATE TABLE CUNY_School (
     school_id INT AUTO_INCREMENT PRIMARY KEY,
     school_name VARCHAR(255) NOT NULL,
-    school_code VARCHAR(50) NOT NULL
+    school_code VARCHAR(50) -- optional; not used by the app
 );
 
 -- 2. Create Department table (references CUNY_School)
 CREATE TABLE Department (
     department_id INT AUTO_INCREMENT PRIMARY KEY,
     school_id INT,
-    department_code VARCHAR(50) NOT NULL,
+    department_code VARCHAR(50), -- optional; not used by the app
     department_name VARCHAR(255) NOT NULL,
     FOREIGN KEY (school_id) REFERENCES CUNY_School(school_id)
 );

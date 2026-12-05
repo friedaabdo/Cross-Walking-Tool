@@ -29,6 +29,36 @@ export const fetchDepartments = (campusId) => {
   return departmentRequests.get(campusId);
 };
 
+// The school list uses the names people commonly say ("City Tech", "Manhattan Community College"), but syllabi often
+// use official names or abbreviations. Word matching alone gets some of these wrong: "New York City College of
+// Technology" shares only "city" with "City College". Each entry maps the other names a school goes by to its name in
+// the list.
+const SCHOOL_ALIASES = [
+  [/new york city college of technology|\bcity ?tech\b|\bnycct\b/i, "City Tech"],
+  [/city college of new york|\bccny\b/i, "City College"],
+  [/borough of manhattan|\bbmcc\b/i, "Manhattan Community College"],
+  [/\bbcc\b/i, "Bronx Community College"],
+  [/\bqcc\b/i, "Queensborough Community College"],
+  [/\bkb?cc\b/i, "Kingsborough Community College"],
+  [/\bla ?guardia\b|\blagcc\b/i, "LaGuardia Community College"],
+  [/\bcsi\b/i, "College of Staten Island"],
+  [/school of journalism|\bj-school\b/i, "Newmark Graduate School of Journalism"],
+  [/\bcuny sps\b/i, "CUNY School of Professional Studies"],
+  [/sophie davis/i, "CUNY School of Medicine"],
+];
+
+// Finds the agent's school in the list. "of the City University of New York" is dropped first: its words ("city",
+// "york") would otherwise also match City College and York College.
+const matchSchool = (campuses, campusName) => {
+  const name = String(campusName).replace(/\(?\bcity university of new york\b\)?/gi, " ");
+  const alias = SCHOOL_ALIASES.find(([pattern]) => pattern.test(name));
+  if (alias) {
+    // Only the exact entry: if it isn't in the list yet, a looser match would pick the wrong school.
+    return campuses.find((campus) => campus.school_name?.toLowerCase() === alias[1].toLowerCase()) ?? null;
+  }
+  return matchByName(campuses, (item) => item.school_name, name);
+};
+
 // Turns an agent result into form values: { updates, outcomesDraft }. updates holds only the fields the agent filled in,
 // plus campus and department when their names match the lists. keepLink leaves the URL field out (when the user typed the
 // URL that was read).
@@ -43,7 +73,7 @@ export const agentResultToUpdates = async (agentResult, { keepLink = false } = {
   });
 
   if (campusName) {
-    const campus = matchByName(await fetchCampuses(), (item) => item.school_name, campusName);
+    const campus = matchSchool(await fetchCampuses(), campusName);
     if (campus) {
       updates.campus = { id: campus.school_id, name: campus.school_name };
       const department = matchByName(await fetchDepartments(campus.school_id), (item) => item.department_name, departmentName);
