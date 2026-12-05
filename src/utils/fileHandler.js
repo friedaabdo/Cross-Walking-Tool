@@ -101,38 +101,74 @@ export const extractSyllabusText = async (file) => {
   return text;
 };
 
+const POLL_EVERY_MS = 2000;
+const GIVE_UP_AFTER_MS = 3 * 60 * 1000;
+const MAX_FAILED_CHECKS_IN_A_ROW = 3;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Runs slow AI work on the server without one long request (Netlify cuts proxied requests off after 26 seconds):
+// starts a job, then checks back every couple of seconds until it is done. Returns the finished job's data.
+const runAgentJob = async (requestBody, fallbackError) => {
+  const startResponse = await fetch("/api/syllabus/jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(requestBody),
+  });
+  const started = await startResponse.json().catch(() => ({}));
+
+  if (!startResponse.ok || !started.jobId) {
+    throw new Error(started.error || fallbackError);
+  }
+
+  const giveUpAt = Date.now() + GIVE_UP_AFTER_MS;
+  let failedChecks = 0;
+
+  while (Date.now() < giveUpAt) {
+    await wait(POLL_EVERY_MS);
+
+    let response;
+    let job;
+    try {
+      response = await fetch(`/api/syllabus/jobs/${encodeURIComponent(started.jobId)}`);
+      job = await response.json();
+    } catch {
+      response = null;
+    }
+
+    // A dropped connection or a server hiccup: try again a few times before giving up.
+    if (!response || (!response.ok && response.status !== 404)) {
+      failedChecks += 1;
+      if (failedChecks >= MAX_FAILED_CHECKS_IN_A_ROW) {
+        throw new Error("Lost contact with the server. Please try again.");
+      }
+      continue;
+    }
+    failedChecks = 0;
+
+    if (response.status === 404 || job.status === "error") {
+      throw new Error(job.error || fallbackError);
+    }
+    if (job.status === "done") {
+      return job;
+    }
+  }
+
+  throw new Error("This is taking too long. Please try again in a few minutes.");
+};
+
 // Sends the extracted text to a Foundry agent (through our server) and returns the agent's JSON object.
 // kind picks the agent: "cunyCourse" (default) for course syllabi, "learningExperience" for certification or training documents.
 export const parseSyllabusWithAgent = async (text, kind = "cunyCourse") => {
-  const response = await fetch("/api/syllabus/parse", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, kind }),
-  });
-  const payload = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(payload.error || "The syllabus agent request failed.");
-  }
-
-  return payload.result;
+  const job = await runAgentJob({ text, kind }, "The syllabus agent request failed.");
+  return job.result;
 };
 
 // Asks the server to read a learning experience's web page or PDF link (plus linked outcome documents) and send the
 // text to the learning experience agent. Returns { result, sources }.
 export const parseLinkWithAgent = async (url) => {
-  const response = await fetch("/api/syllabus/parse-link", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
-  const payload = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(payload.error || "The link couldn't be read.");
-  }
-
-  return { result: payload.result, sources: payload.sources ?? [] };
+  const job = await runAgentJob({ url }, "The link couldn't be read.");
+  return { result: job.result, sources: job.sources ?? [] };
 };
 
 const asText = (value) => String(value ?? "").trim();

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AIProjectClient } from "@azure/ai-projects";
 import { LinkReadError, readLink } from "../linkReader.js";
+import { getJob, startJob, TooManyJobsError } from "../aiJobs.js";
 
 const router = Router();
 
@@ -94,30 +95,20 @@ const runAgent = async (text, kind) => {
   return { status: 200, body: { result } };
 };
 
-router.post("/parse", async (req, res) => {
-  const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
-
+// Checks a text request. Returns an error response, or null if it's fine.
+const checkText = (text) => {
   if (!text) {
-    return res.status(400).json({ error: "text is required" });
+    return { status: 400, body: { error: "text is required" } };
   }
-
   if (text.length > MAX_SYLLABUS_CHARS) {
-    return res.status(413).json({ error: "Syllabus text is too long" });
+    return { status: 413, body: { error: "Syllabus text is too long" } };
   }
-
-  const { status, body } = await runAgent(text, req.body?.kind);
-  return res.status(status).json(body);
-});
+  return null;
+};
 
 // Reads the page or PDF at a learning experience's URL (and linked outcome documents), then sends the text to the
-// learning experience agent. Returns the agent's result plus the addresses that were read.
-router.post("/parse-link", async (req, res) => {
-  const url = typeof req.body?.url === "string" ? req.body.url.trim() : "";
-
-  if (!url) {
-    return res.status(400).json({ error: "url is required" });
-  }
-
+// learning experience agent. Resolves to { status, body }; body has the agent's result plus the addresses read.
+const parseLink = async (url) => {
   let page;
 
   try {
@@ -125,20 +116,86 @@ router.post("/parse-link", async (req, res) => {
   } catch (err) {
     console.warn(`Couldn't read ${url}:`, err.message);
     const message = err instanceof LinkReadError ? err.message : "the website couldn't be reached";
-    return res.status(422).json({ error: message });
+    return { status: 422, body: { error: message } };
   }
 
   // Pages that build their content with JavaScript come back almost empty; there is nothing useful to send.
   const readable = page.text.replace(/^===== Source:.*$/gm, "").replace(/\s+/g, " ").trim();
   if (readable.length < 400) {
-    return res.status(422).json({
-      error: "this page didn't have readable text (it may load its content with JavaScript). Try saving the page or its study guide as a PDF and uploading it",
-      sources: page.sources,
-    });
+    return {
+      status: 422,
+      body: {
+        error: "this page didn't have readable text (it may load its content with JavaScript). Try saving the page or its study guide as a PDF and uploading it",
+        sources: page.sources,
+      },
+    };
   }
 
   const { status, body } = await runAgent(page.text, "learningExperience");
-  return res.status(status).json({ ...body, sources: page.sources });
+  return { status, body: { ...body, sources: page.sources } };
+};
+
+const readTextBody = (req) => (typeof req.body?.text === "string" ? req.body.text.trim() : "");
+const readUrlBody = (req) => (typeof req.body?.url === "string" ? req.body.url.trim() : "");
+
+// One-request versions. They can take longer than Netlify's 26-second limit, so the website uses the jobs below;
+// these stay for local testing and scripts.
+router.post("/parse", async (req, res) => {
+  const text = readTextBody(req);
+  const problem = checkText(text);
+  if (problem) {
+    return res.status(problem.status).json(problem.body);
+  }
+
+  const { status, body } = await runAgent(text, req.body?.kind);
+  return res.status(status).json(body);
+});
+
+router.post("/parse-link", async (req, res) => {
+  const url = readUrlBody(req);
+  if (!url) {
+    return res.status(400).json({ error: "url is required" });
+  }
+
+  const { status, body } = await parseLink(url);
+  return res.status(status).json(body);
+});
+
+// Start-then-check-back versions (see server/aiJobs.js). POST starts the work and answers at once with a job id;
+// the website then calls GET every few seconds until the job is done.
+// Body: { text, kind } to read document text, or { url } to read a link.
+router.post("/jobs", (req, res) => {
+  const url = readUrlBody(req);
+  let work;
+
+  if (url) {
+    work = () => parseLink(url);
+  } else {
+    const text = readTextBody(req);
+    const problem = checkText(text);
+    if (problem) {
+      return res.status(problem.status).json(problem.body);
+    }
+    const kind = req.body?.kind;
+    work = () => runAgent(text, kind);
+  }
+
+  try {
+    return res.status(202).json({ jobId: startJob(work) });
+  } catch (err) {
+    if (err instanceof TooManyJobsError) {
+      return res.status(503).json({ error: err.message });
+    }
+    throw err;
+  }
+});
+
+router.get("/jobs/:id", (req, res) => {
+  const job = getJob(req.params.id);
+  if (!job) {
+    return res.status(404).json({ error: "This request was lost, probably because the server restarted. Please try again" });
+  }
+  return res.json(job);
 });
 
 export default router;
