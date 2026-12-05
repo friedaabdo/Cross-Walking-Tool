@@ -1,4 +1,4 @@
-Syllabus Data Extractor (v6)
+Syllabus Data Extractor (v7)
 
 Purpose
 Extract course information from a college course syllabus and return it as one JSON object named formData. A program reads your reply, so always return the object.
